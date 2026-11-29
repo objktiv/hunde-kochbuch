@@ -2,6 +2,7 @@
 // Nur nutzbar mit der ADMIN_EMAIL aus firebase-config.js.
 import { firebaseConfig, ADMIN_EMAIL, APP_CHECK_SITE_KEY } from './firebase-config.js';
 import { CODE_ZEICHEN, codeNormal } from './daten.js';
+import { rezeptEditor } from './admin-rezepte.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/13.2.0';
 const $ = (id) => document.getElementById(id);
@@ -83,10 +84,13 @@ async function start() {
       <input id="neuPw2" class="eingabe" type="password" autocomplete="new-password" placeholder="Neues Passwort wiederholen">
       <button class="knopf" id="pwSpeichern">Passwort speichern</button><p id="pwMsg" class="leise"></p></details>
 
-    <section class="karte"><h2>1 · Rezepte hochladen</h2>
-      <p class="klein">Datei <code>rezepte-app.json</code> aus dem Ordner „nicht-hochladen“ wählen. Ersetzt alle Rezepte in der App.</p>
-      <input type="file" id="datei" accept=".json,application/json">
-      <button class="knopf" id="hoch">Hochladen</button><p id="hochMsg" class="leise"></p></section>
+    <section class="karte"><h2>1 · Rezepte</h2>
+      <p id="rMeldung" class="leise" role="status"></p>
+      <div id="rEditor"></div>
+      <details style="margin-top:10px"><summary>Alle Rezepte aus einer Datei ersetzen (fortgeschritten)</summary>
+        <p class="klein">Ersetzt <strong>alle</strong> Rezepte durch die Datei, z. B. eine Sicherung. Vorher am besten oben „Sicherung herunterladen“.</p>
+        <input type="file" id="datei" accept=".json,application/json">
+        <button class="knopf" id="hoch">Datei hochladen</button><p id="hochMsg" class="leise"></p></details></section>
 
     <section class="karte"><h2>2 · Buch-Codes erzeugen</h2>
       <div class="zeile"><input id="anzahl" class="eingabe" type="number" min="1" max="2000" value="50" aria-label="Anzahl">
@@ -101,6 +105,7 @@ async function start() {
       <p class="klein leise">„Wieder freigeben“: Der Code kann danach neu eingelöst werden (z. B. mit der richtigen E-Mail-Adresse). Das bisherige Konto verliert dann den Zugang zu den Rezepten.</p>
       <div id="liste"></div></section>`;
     $('ab').onclick = () => fb.signOut(auth);
+    rezeptEditor($('rEditor'), fb, db, (t) => { $('rMeldung').textContent = '✓ ' + t; setTimeout(() => { $('rMeldung').textContent = ''; }, 6000); });
     $('pwSpeichern').onclick = async () => {
       const a = $('neuPw').value, b = $('neuPw2').value;
       if (a.length < 12) return ($('pwMsg').textContent = 'Bitte mindestens 12 Zeichen.');
@@ -117,7 +122,7 @@ async function start() {
         if (!Array.isArray(d.rezepte) || !d.rezepte.length) throw new Error('Keine Rezepte in der Datei.');
         for (const r of d.rezepte) if (!r.id || !r.titel || !Array.isArray(r.zut)) throw new Error('Rezept unvollständig: ' + (r.titel || r.id));
         await fb.setDoc(fb.doc(db, 'inhalte', 'rezepte'), { stand: d.stand || new Date().toISOString().slice(0, 10), rezepte: d.rezepte, hochgeladen: fb.serverTimestamp() });
-        $('hochMsg').textContent = `${d.rezepte.length} Rezepte hochgeladen.`;
+        $('hochMsg').textContent = `${d.rezepte.length} Rezepte hochgeladen. Bitte Seite neu laden.`;
       } catch (e) { $('hochMsg').textContent = 'Fehler: ' + e.message; }
     };
 

@@ -201,9 +201,9 @@ export async function rezepteLaden() {
       const s = await fb.getDoc(fb.doc(db, 'inhalte', 'rezepte'));
       daten = s.exists() ? s.data() : null;
     }
-    if (daten && daten.rezepte) { LS.set('rezepte', daten); return daten.rezepte; }
+    if (daten && daten.rezepte) { LS.set('rezepte', daten); return daten.rezepte.filter((r) => !r.versteckt); }
   } catch (e) { /* offline: Zwischenspeicher nutzen */ }
-  return cache ? cache.rezepte : [];
+  return cache ? cache.rezepte.filter((r) => !r.versteckt) : [];
 }
 
 // ---------- Profil und Einkaufsliste ----------

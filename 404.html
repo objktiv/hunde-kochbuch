@@ -1,3 +1,10 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seite nicht gefunden</title>
-<style>body{font-family:Inter,system-ui,sans-serif;background:#FCFAF7;color:#1A1A1A;padding:32px 20px;font-size:18px;max-width:520px;margin:auto}a{display:inline-block;margin-top:16px;background:#1A1A1A;color:#fff;padding:16px 22px;border-radius:0;text-decoration:none;font-weight:600}</style></head>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hunde-Kochbuch</title>
+<script>
+  // QR-Adressen /r/<kurzname> funktionieren auch ohne eigene Datei
+  (function () {
+    var m = location.pathname.match(/^(.*)\/r\/([a-z0-9-]+)\/?$/);
+    if (m) location.replace(m[1] + '/#/rezept/' + m[2]);
+  })();
+</script>
+<style>body{font-family:Inter,system-ui,sans-serif;background:#FCFAF7;color:#1A1A1A;padding:32px 20px;font-size:18px;max-width:520px;margin:auto}a{display:inline-block;margin-top:16px;background:#1A1A1A;color:#fff;padding:16px 22px;text-decoration:none;font-weight:600;letter-spacing:1px;text-transform:uppercase}</style></head>
 <body><h1>Diese Seite gibt es nicht</h1><p>Vielleicht hat sich beim Abtippen ein Fehler eingeschlichen.</p><a href="/">Zum Kochbuch</a></body></html>
