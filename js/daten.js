@@ -61,7 +61,9 @@ export async function codePruefen(code) {
   if (!codeGueltigesFormat(c)) return { ok: false, grund: 'format' };
   if (modus === 'demo') return { ok: true };
   try {
-    const s = await fb.getDoc(fb.doc(db, 'codes', c));
+    let s;
+    try { s = await fb.getDoc(fb.doc(db, 'codes', c)); }
+    catch (e) { if (e.code === 'permission-denied') return { ok: true, vergeben: true }; throw e; }
     if (!s.exists()) return { ok: false, grund: 'unbekannt' };
     const d = s.data();
     if (d.gesperrt) return { ok: false, grund: 'gesperrt' };
@@ -159,17 +161,22 @@ export async function freischalten() {
   const userRef = fb.doc(db, 'users', nutzer.uid);
   try {
     if (offen) {
-      const r = await fb.runTransaction(db, async (t) => {
+      let r;
+      try { r = await fb.runTransaction(db, async (t) => {
         const cRef = fb.doc(db, 'codes', offen);
         const c = await t.get(cRef);
         if (!c.exists()) return 'unbekannt';
         const d = c.data();
         if (d.gesperrt) return 'gesperrt';
         if (d.usedBy && d.usedBy !== nutzer.uid) return 'vergeben';
-        if (!d.usedBy) t.update(cRef, { usedBy: nutzer.uid, usedAt: fb.serverTimestamp() });
+        if (!d.usedBy) t.update(cRef, { usedBy: nutzer.uid, usedAt: fb.serverTimestamp(), ...(nutzer.email ? { usedEmail: nutzer.email } : {}) });
         t.set(userRef, { code: offen }, { merge: true });
         return 'ok';
-      });
+      }); } catch (e) {
+        // Code gehört einem anderen Konto (darf nicht gelesen werden)
+        if (e && e.code === 'permission-denied') { LS.del('code_offen'); return 'vergeben'; }
+        throw e;
+      }
       if (r === 'ok') LS.del('code_offen');
       if (r !== 'ok') return r;
     }

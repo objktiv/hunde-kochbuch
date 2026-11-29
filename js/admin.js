@@ -93,9 +93,12 @@ async function start() {
         <input id="notiz" class="eingabe" type="text" placeholder="Notiz, z. B. Probedruck" aria-label="Notiz"></div>
       <button class="knopf" id="erzeugen">Codes erzeugen</button><p id="codeMsg" class="leise"></p></section>
 
-    <section class="karte"><h2>3 · Codes ansehen und sperren</h2>
-      <div class="zeile"><input id="suche" class="eingabe" type="search" placeholder="Code suchen"><button class="knopf klein" id="laden">Liste laden</button>
+    <section class="karte"><h2>3 · Codes und Kunden-Support</h2>
+      <div id="stat" class="zeile klein"></div>
+      <div class="zeile"><input id="suche" class="eingabe" type="search" placeholder="Code oder E-Mail suchen" autocomplete="off">
+      <button class="knopf rahmen klein" id="laden">Neu laden</button>
       <button class="knopf rahmen klein" id="alleCsv">Alle als Tabelle</button></div>
+      <p class="klein leise">„Wieder freigeben“: Der Code kann danach neu eingelöst werden (z. B. mit der richtigen E-Mail-Adresse). Das bisherige Konto verliert dann den Zugang zu den Rezepten.</p>
       <div id="liste"></div></section>`;
     $('ab').onclick = () => fb.signOut(auth);
     $('pwSpeichern').onclick = async () => {
@@ -135,32 +138,56 @@ async function start() {
       } catch (e) { $('codeMsg').textContent = 'Fehler: ' + e.message; }
     };
 
+    let CODES = [];
+    const status = (c) => c.gesperrt ? 'gesperrt' : c.usedBy ? 'eingelöst' : 'frei';
+    const datum = (ts) => ts && ts.toDate ? ts.toDate().toLocaleDateString('de-DE') : '';
     async function alleCodes() {
       const s = await fb.getDocs(fb.collection(db, 'codes'));
       return s.docs.map((d) => ({ id: d.id, ...d.data() }));
     }
-    $('laden').onclick = async () => {
-      const q = codeNormal($('suche').value);
-      let codes = await alleCodes();
-      if (q) codes = codes.filter((c) => c.id.includes(q));
-      const frei = codes.filter((c) => !c.usedBy).length;
-      $('liste').innerHTML = `<p class="klein leise">${codes.length} Codes · ${frei} frei · ${codes.length - frei} eingelöst</p>
-        <table><tr><th>Code</th><th>Status</th><th>Notiz</th><th></th></tr>
+    function zeigen() {
+      const roh = $('suche').value.trim().toLowerCase();
+      const qCode = codeNormal(roh);
+      let codes = CODES;
+      if (roh) codes = codes.filter((c) => (qCode && c.id.includes(qCode)) || (c.usedEmail || '').toLowerCase().includes(roh) || (c.notiz || '').toLowerCase().includes(roh));
+      codes = [...codes].sort((a, b) => (b.usedAt?.seconds || 0) - (a.usedAt?.seconds || 0));
+      const n = (st) => CODES.filter((c) => status(c) === st).length;
+      $('stat').innerHTML = `<strong>${CODES.length}</strong>&nbsp;Codes · <strong>${n('eingelöst')}</strong>&nbsp;eingelöst · <strong>${n('frei')}</strong>&nbsp;frei · <strong>${n('gesperrt')}</strong>&nbsp;gesperrt`;
+      $('liste').innerHTML = codes.length ? `<table><tr><th>Code</th><th>Status</th><th>E-Mail / Datum</th><th>Notiz</th><th></th></tr>
         ${codes.slice(0, 300).map((c) => `<tr><td><code>${anzeige(c.id)}</code></td>
-          <td>${c.gesperrt ? 'gesperrt' : c.usedBy ? 'eingelöst' : 'frei'}</td><td>${esc(c.notiz || '')}</td>
-          <td><button class="knopf rahmen klein" data-code="${c.id}" data-sperre="${!c.gesperrt}">${c.gesperrt ? 'Entsperren' : 'Sperren'}</button></td></tr>`).join('')}
-        </table>${codes.length > 300 ? '<p class="klein">Nur die ersten 300 angezeigt. Bitte suchen.</p>' : ''}`;
-    };
+          <td>${status(c)}</td>
+          <td>${c.usedBy ? `${esc(c.usedEmail || '(E-Mail nicht gespeichert)')}<br><span class="leise">${datum(c.usedAt)}</span>` : ''}</td>
+          <td>${esc(c.notiz || '')}</td>
+          <td><div class="zeile" style="gap:6px">
+            <button class="knopf rahmen klein" data-code="${c.id}" data-aktion="${c.gesperrt ? 'entsperren' : 'sperren'}">${c.gesperrt ? 'Entsperren' : 'Sperren'}</button>
+            ${c.usedBy ? `<button class="knopf rahmen klein" data-code="${c.id}" data-aktion="freigeben">Wieder freigeben</button>` : ''}
+          </div></td></tr>`).join('')}
+        </table>${codes.length > 300 ? '<p class="klein">Nur die ersten 300 angezeigt. Bitte suchen.</p>' : ''}`
+        : '<p class="leise">Nichts gefunden.</p>';
+    }
+    async function laden() {
+      $('liste').innerHTML = '<p class="leise">Lädt …</p>';
+      try { CODES = await alleCodes(); zeigen(); }
+      catch (e) { $('liste').innerHTML = '<p class="fehler">Laden nicht möglich: ' + esc(e.message) + '</p>'; }
+    }
+    $('laden').onclick = laden;
+    $('suche').oninput = zeigen;
+    laden();
     $('liste').onclick = async (e) => {
       const b = e.target.closest('[data-code]'); if (!b) return;
-      const sperre = b.dataset.sperre === 'true';
-      if (sperre && !confirm(`Code ${anzeige(b.dataset.code)} sperren? Die Person kommt dann nicht mehr an die Rezepte.`)) return;
-      await fb.updateDoc(fb.doc(db, 'codes', b.dataset.code), { gesperrt: sperre });
-      $('laden').click();
+      const code = b.dataset.code, ak = b.dataset.aktion, c = CODES.find((x) => x.id === code);
+      if (ak === 'sperren' && !confirm(`Code ${anzeige(code)} sperren? Die Person kommt dann nicht mehr an die Rezepte.`)) return;
+      if (ak === 'freigeben' && !confirm(`Code ${anzeige(code)} wieder freigeben?\n\nEingelöst von: ${c.usedEmail || 'unbekannt'}\nDieses Konto verliert den Zugang zu den Rezepten. Der Code kann danach neu eingelöst werden.`)) return;
+      b.disabled = true;
+      try {
+        if (ak === 'freigeben') await fb.updateDoc(fb.doc(db, 'codes', code), { usedBy: null, usedAt: null, usedEmail: null });
+        else await fb.updateDoc(fb.doc(db, 'codes', code), { gesperrt: ak === 'sperren' });
+        await laden();
+      } catch (err) { alert('Das hat nicht geklappt: ' + err.message); b.disabled = false; }
     };
     $('alleCsv').onclick = async () => {
       const codes = await alleCodes();
-      csvLaden(codes.map((c) => [anzeige(c.id), c.gesperrt ? 'gesperrt' : c.usedBy ? 'eingelöst' : 'frei', c.notiz || '']), ['Code', 'Status', 'Notiz'], 'codes-alle.csv');
+      csvLaden(codes.map((c) => [anzeige(c.id), status(c), c.usedEmail || '', datum(c.usedAt), c.notiz || '']), ['Code', 'Status', 'E-Mail', 'Eingelöst am', 'Notiz'], 'codes-alle.csv');
     };
   }
 }
