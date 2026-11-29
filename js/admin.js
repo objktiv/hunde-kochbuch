@@ -42,20 +42,46 @@ async function start() {
   });
 
   function anmeldung() {
-    inhalt.innerHTML = `<h1>Verwaltung</h1><p>Anmeldung per E-Mail-Link.</p>
-      <form id="f" class="knopfreihe"><input id="em" class="eingabe" type="email" value="${esc(ADMIN_EMAIL)}" required>
-      <button class="knopf">Link senden</button><p id="msg" class="leise"></p></form>`;
+    inhalt.innerHTML = `<h1>Verwaltung</h1>
+      <form id="f" class="knopfreihe" style="gap:14px">
+        <div class="feld"><label for="em">E-Mail</label><input id="em" class="eingabe" type="email" autocomplete="username" value="${esc(localStorage.getItem('hk_admin_email') || ADMIN_EMAIL)}" required></div>
+        <div class="feld"><label for="pw">Passwort</label><input id="pw" class="eingabe" type="password" autocomplete="current-password" required></div>
+        <button class="knopf">Anmelden</button>
+        <p id="msg" class="fehler" role="alert"></p>
+      </form>
+      <div class="knopfreihe">
+        <button class="knopf leise" id="vergessen">Passwort vergessen?</button>
+        <button class="knopf leise" id="link">Stattdessen Anmelde-Link per E-Mail senden</button>
+      </div>`;
+    const email = () => { const e = $('em').value.trim(); localStorage.setItem('hk_admin_email', e); return e; };
     $('f').onsubmit = async (e) => {
-      e.preventDefault();
-      const email = $('em').value.trim();
-      localStorage.setItem('hk_admin_email', email);
-      await fb.sendSignInLinkToEmail(auth, email, { url: location.origin + location.pathname, handleCodeInApp: true });
-      $('msg').textContent = 'Link gesendet. Bitte E-Mail öffnen.';
+      e.preventDefault(); $('msg').textContent = '';
+      try { await fb.signInWithEmailAndPassword(auth, email(), $('pw').value); }
+      catch (err) {
+        $('msg').textContent = err.code === 'auth/too-many-requests' ? 'Zu viele Versuche. Bitte kurz warten.'
+          : 'E-Mail oder Passwort stimmen nicht. Noch kein Passwort festgelegt? Dann einmal per Link anmelden und oben „Passwort festlegen“ nutzen.';
+      }
+    };
+    $('vergessen').onclick = async () => {
+      try { await fb.sendPasswordResetEmail(auth, email()); } catch (err) { /* aus Sicherheitsgründen keine Details */ }
+      $('msg').textContent = 'Falls ein Konto existiert, ist eine E-Mail zum Zurücksetzen unterwegs (auch im Junk-Ordner nachsehen).';
+    };
+    $('link').onclick = async () => {
+      try {
+        await fb.sendSignInLinkToEmail(auth, email(), { url: location.origin + location.pathname, handleCodeInApp: true });
+        $('msg').textContent = 'Link gesendet. Bitte E-Mail öffnen (auch im Junk-Ordner nachsehen).';
+      } catch (err) { $('msg').textContent = 'Senden nicht möglich (Tageslimit erreicht?). Bitte später erneut versuchen.'; }
     };
   }
 
   function oberflaeche() {
     inhalt.innerHTML = `<div class="zeile" style="justify-content:space-between"><h1>Verwaltung</h1><button class="knopf leise klein" id="ab">Abmelden</button></div>
+
+    <details class="karte" style="gap:10px"><summary>Passwort festlegen oder ändern</summary>
+      <p class="klein">Danach melden Sie sich hier mit E-Mail und Passwort an, ohne Link. Bitte ein langes Passwort wählen (mindestens 12 Zeichen) und nirgends sonst verwenden.</p>
+      <input id="neuPw" class="eingabe" type="password" autocomplete="new-password" placeholder="Neues Passwort">
+      <input id="neuPw2" class="eingabe" type="password" autocomplete="new-password" placeholder="Neues Passwort wiederholen">
+      <button class="knopf" id="pwSpeichern">Passwort speichern</button><p id="pwMsg" class="leise"></p></details>
 
     <section class="karte"><h2>1 · Rezepte hochladen</h2>
       <p class="klein">Datei <code>rezepte-app.json</code> aus dem Ordner „nicht-hochladen“ wählen. Ersetzt alle Rezepte in der App.</p>
@@ -72,6 +98,13 @@ async function start() {
       <button class="knopf rahmen klein" id="alleCsv">Alle als Tabelle</button></div>
       <div id="liste"></div></section>`;
     $('ab').onclick = () => fb.signOut(auth);
+    $('pwSpeichern').onclick = async () => {
+      const a = $('neuPw').value, b = $('neuPw2').value;
+      if (a.length < 12) return ($('pwMsg').textContent = 'Bitte mindestens 12 Zeichen.');
+      if (a !== b) return ($('pwMsg').textContent = 'Die beiden Eingaben sind nicht gleich.');
+      try { await fb.updatePassword(auth.currentUser, a); $('pwMsg').textContent = 'Passwort gespeichert. Ab jetzt können Sie sich damit anmelden.'; $('neuPw').value = $('neuPw2').value = ''; }
+      catch (err) { $('pwMsg').textContent = err.code === 'auth/requires-recent-login' ? 'Aus Sicherheitsgründen bitte einmal abmelden, per Link neu anmelden und dann sofort das Passwort festlegen.' : 'Speichern nicht möglich: ' + err.message; }
+    };
 
     $('hoch').onclick = async () => {
       const f = $('datei').files[0];
