@@ -141,3 +141,4 @@ details summary { cursor: pointer; color: var(--gruen); font-weight: 600; min-he
 
 .code-eingabe::placeholder { text-transform: none; letter-spacing: 0; font-family: Inter, system-ui, sans-serif; font-size: 18px; }
 
+input[type=checkbox] { accent-color: #1A1A1A; }

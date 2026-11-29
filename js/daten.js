@@ -85,6 +85,54 @@ export async function linkSenden(email, code) {
   return {};
 }
 
+// ---------- Anmeldung mit E-Mail und Passwort ----------
+const FEHLER = {
+  'auth/invalid-email': 'Bitte prüfen Sie die E-Mail-Adresse.',
+  'auth/weak-password': 'Das Passwort ist zu einfach. Bitte mindestens 8 Zeichen.',
+  'auth/password-does-not-meet-requirements': 'Das Passwort ist zu einfach. Bitte mindestens 8 Zeichen.',
+  'auth/invalid-credential': 'E-Mail-Adresse oder Passwort stimmen nicht. Bitte prüfen Sie beides.',
+  'auth/wrong-password': 'Das Passwort stimmt nicht.',
+  'auth/user-not-found': 'Zu dieser E-Mail-Adresse gibt es noch kein Konto. Bitte schalten Sie zuerst Ihr Buch mit dem Code frei.',
+  'auth/too-many-requests': 'Zu viele Versuche. Bitte warten Sie ein paar Minuten oder setzen Sie das Passwort zurück.',
+  'auth/network-request-failed': 'Keine Verbindung. Bitte prüfen Sie Ihr Internet.',
+  'auth/user-disabled': 'Dieses Konto ist gesperrt. Bitte schreiben Sie uns.',
+};
+const fehlerText = (e) => FEHLER[e?.code] || 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.';
+
+// Neues Konto mit Buch-Code. Gibt es die E-Mail schon, wird mit dem Passwort angemeldet.
+export async function registrieren(email, passwort, code) {
+  LS.set('email', email);
+  LS.set('code_offen', codeNormal(code));
+  if (modus === 'demo') {
+    nutzer = { uid: 'demo', email }; LS.set('demo_nutzer', nutzer); return { demo: true };
+  }
+  try {
+    await fb.createUserWithEmailAndPassword(auth, email, passwort);
+    return {};
+  } catch (e) {
+    if (e.code === 'auth/email-already-in-use') {
+      try { await fb.signInWithEmailAndPassword(auth, email, passwort); return {}; }
+      catch (e2) { return { fehler: 'Für diese E-Mail-Adresse gibt es schon ein Konto, aber das Passwort stimmt nicht. Tippen Sie unten auf „Schon freigeschaltet? Hier anmelden“ und dort bei Bedarf auf „Passwort vergessen?“.' }; }
+    }
+    LS.del('code_offen');
+    return { fehler: fehlerText(e) };
+  }
+}
+
+export async function anmelden(email, passwort) {
+  LS.set('email', email);
+  if (modus === 'demo') {
+    nutzer = { uid: 'demo', email }; LS.set('demo_nutzer', nutzer); return { demo: true };
+  }
+  try { await fb.signInWithEmailAndPassword(auth, email, passwort); return {}; }
+  catch (e) { return { fehler: fehlerText(e) }; }
+}
+
+export async function passwortVergessen(email) {
+  if (modus === 'demo') return;
+  await fb.sendPasswordResetEmail(auth, email);
+}
+
 export function istAnmeldeLink(href = location.href) {
   return modus === 'firebase' && fb.isSignInWithEmailLink(auth, href);
 }

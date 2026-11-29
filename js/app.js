@@ -69,7 +69,7 @@ const demoBand = () => D.modus === 'demo' ? `<div class="demo-band">Demo-Modus: 
 // Seiten
 // ---------------------------------------------------------------------
 function seiteStart(param = {}) {
-  const nurEmail = param.nurEmail;
+  const nurEmail = param.nurEmail; // = Anmelden (schon freigeschaltet)
   const code = new URLSearchParams(location.search).get('code') || D.LS.get('code_offen') || '';
   return `${demoBand()}<main class="seite">
     ${marke()}
@@ -77,21 +77,25 @@ function seiteStart(param = {}) {
     <div style="display:flex;flex-direction:column;gap:10px">
       <h1>${nurEmail ? 'Willkommen zurück' : 'Willkommen in der Hundeküche'}</h1>
       <p class="leise">${nurEmail
-        ? 'Geben Sie die E-Mail-Adresse ein, mit der Sie Ihr Buch freigeschaltet haben. Wir schicken Ihnen einen Anmelde-Link.'
-        : 'Geben Sie einmalig den Code ein, der vorne in Ihrem Buch steht, und Ihre E-Mail-Adresse.'}</p>
+        ? 'Melden Sie sich mit Ihrer E-Mail-Adresse und Ihrem Passwort an.'
+        : 'Geben Sie einmalig den Code ein, der vorne in Ihrem Buch steht. Wählen Sie dazu ein Passwort, damit Sie das Kochbuch auf allen Geräten nutzen können.'}</p>
     </div>
     <form id="startForm" class="knopfreihe" style="gap:18px" novalidate>
       ${nurEmail ? '' : `<div class="feld"><label for="code">Ihr Buch-Code</label>
         <input id="code" name="code" class="eingabe code-eingabe" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. K7F4M-29XQA" value="${esc(D.codeAnzeige(code))}" maxlength="13" required></div>`}
       <div class="feld"><label for="email">Ihre E-Mail-Adresse</label>
-        <input id="email" name="email" class="eingabe" type="email" inputmode="email" autocomplete="email" value="${esc(D.gespeicherteEmail())}" required></div>
+        <input id="email" name="email" class="eingabe" type="email" inputmode="email" autocomplete="${nurEmail ? 'username' : 'email'}" autocapitalize="none" spellcheck="false" value="${esc(D.gespeicherteEmail())}" required></div>
+      <div class="feld"><label for="passwort">${nurEmail ? 'Ihr Passwort' : 'Passwort wählen (mindestens 8 Zeichen)'}</label>
+        <input id="passwort" name="passwort" class="eingabe" type="password" autocomplete="${nurEmail ? 'current-password' : 'new-password'}" autocapitalize="none" spellcheck="false" required>
+        <label class="klein" style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer"><input type="checkbox" id="pwZeigen" style="width:24px;height:24px"> Passwort anzeigen</label></div>
       <p id="startFehler" class="fehler" role="alert"></p>
-      <button class="knopf" type="submit">${nurEmail ? 'Anmelde-Link senden' : 'Buch freischalten'}</button>
+      <button class="knopf" type="submit">${nurEmail ? 'Anmelden' : 'Buch freischalten'}</button>
     </form>
     <div class="knopfreihe">
-      ${nurEmail ? `<a class="knopf leise" href="#/start">Ich habe einen neuen Buch-Code</a>`
-        : `<a class="knopf leise" href="#/anmelden">Schon freigeschaltet? Nur mit E-Mail anmelden</a>`}
-      <a class="knopf leise" href="#/hilfe">Wo finde ich den Code?</a>
+      ${nurEmail ? `<button class="knopf leise" data-aktion="pwVergessen">Passwort vergessen?</button>
+        <a class="knopf leise" href="#/start">Ich habe einen neuen Buch-Code</a>`
+        : `<a class="knopf leise" href="#/anmelden">Schon freigeschaltet? Hier anmelden</a>`}
+      <a class="knopf leise" href="#/hilfe">${nurEmail ? 'Hilfe' : 'Wo finde ich den Code?'}</a>
     </div>
   </main>`;
 }
@@ -416,8 +420,9 @@ function seiteHilfe() {
     <div class="kopfzeile"><a class="rund" href="javascript:history.back()" aria-label="Zurück">${I.zurueck}</a></div>
     <h1>Hilfe</h1>
     <div class="info"><span class="etikett">Wo finde ich den Code?</span><span>Der Code steht vorne in Ihrem Buch auf der Innenseite des Umschlags. Er hat 10 Zeichen, zum Beispiel K7F4M-29XQA. Groß- und Kleinschreibung ist egal.</span></div>
-    <div class="info"><span class="etikett">Warum brauche ich eine E-Mail-Adresse?</span><span>Damit Sie das Kochbuch auf mehreren Geräten nutzen können, zum Beispiel auf Handy und Tablet. Sie bekommen jedes Mal einen Anmelde-Link per E-Mail. Ein Passwort brauchen Sie nicht.</span></div>
-    <div class="info"><span class="etikett">Der Code funktioniert nicht</span><span>Jeder Code kann mit einer E-Mail-Adresse verwendet werden. Wenn Sie den Code schon einmal eingegeben haben, melden Sie sich bitte mit derselben E-Mail-Adresse an.</span></div>
+    <div class="info"><span class="etikett">Warum E-Mail und Passwort?</span><span>Damit Sie das Kochbuch auf mehreren Geräten nutzen können, zum Beispiel auf Handy und Tablet. Den Buch-Code brauchen Sie nur beim ersten Mal. Danach melden Sie sich überall mit E-Mail-Adresse und Passwort an.</span></div>
+    <div class="info"><span class="etikett">Passwort vergessen?</span><span>Tippen Sie auf der Anmelde-Seite auf „Passwort vergessen?“. Sie bekommen dann eine E-Mail, mit der Sie ein neues Passwort wählen können.</span></div>
+    <div class="info"><span class="etikett">Der Code funktioniert nicht</span><span>Jeder Code kann nur mit einer E-Mail-Adresse verwendet werden. Wenn Sie den Code schon einmal eingegeben haben, tippen Sie auf „Schon freigeschaltet? Hier anmelden“ und melden sich mit derselben E-Mail-Adresse an.</span></div>
     <div class="info"><span class="etikett">Wie rechnet die App die Mengen?</span><span>Die Rezepte im Buch gelten für einen erwachsenen, normal aktiven Hund mit 10 kg. Die App passt sie an Gewicht, Aktivität und Kastration an. Für Welpen rechnet sie nicht um.</span></div>
     <div class="info"><span class="etikett">Kontakt</span><span><a href="mailto:${esc(KONTAKT_EMAIL)}">${esc(KONTAKT_EMAIL)}</a></span></div>
     <p class="fuss"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>
@@ -545,6 +550,14 @@ document.addEventListener('click', async (e) => {
     const r = await S.installEvent.userChoice; S.installEvent = null;
     if (r.outcome === 'accepted') toast('Das Kochbuch ist jetzt auf Ihrem Startbildschirm.');
     render();
+  } else if (ak === 'pwVergessen') {
+    const email = (document.getElementById('email')?.value || '').trim();
+    const fehler = document.getElementById('startFehler');
+    if (!/^\S+@\S+\.\S+$/.test(email)) { fehler.textContent = 'Bitte tragen Sie oben zuerst Ihre E-Mail-Adresse ein.'; return; }
+    try { await D.passwortVergessen(email); }
+    catch (err) { console.error(err); }
+    fehler.textContent = '';
+    toast('Falls es ein Konto mit dieser Adresse gibt, haben wir eine E-Mail zum Zurücksetzen geschickt. Bitte auch im Spam-Ordner nachsehen.');
   } else if (ak === 'installSpaeter') {
     D.LS.set('install_spaeter', Date.now()); gehe('#/rezepte');
   } else if (ak === 'abmelden') {
@@ -555,6 +568,10 @@ document.addEventListener('click', async (e) => {
     try { await D.kontoLoeschen(); toast('Ihre Daten wurden gelöscht.'); location.hash = '#/start'; location.reload(); }
     catch (err) { toast(err.message === 'neu_anmelden' ? 'Bitte melden Sie sich ab und wieder an, dann noch einmal löschen.' : 'Das hat nicht geklappt.'); }
   }
+});
+
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'pwZeigen') document.getElementById('passwort').type = e.target.checked ? 'text' : 'password';
 });
 
 document.addEventListener('input', (e) => {
@@ -581,9 +598,13 @@ document.addEventListener('submit', async (e) => {
     const fehler = document.getElementById('startFehler');
     const code = f.code ? f.code.value : null;
     const email = f.email.value.trim();
+    const pw = f.passwort.value;
     fehler.textContent = '';
     if (code !== null && !D.codeGueltigesFormat(code)) { fehler.textContent = 'Der Code hat 10 Zeichen, zum Beispiel K7F4M-29XQA. Bitte prüfen Sie die Eingabe.'; return; }
     if (!/^\S+@\S+\.\S+$/.test(email)) { fehler.textContent = 'Bitte prüfen Sie die E-Mail-Adresse.'; return; }
+    if (code !== null && pw.length < 8) { fehler.textContent = 'Das Passwort braucht mindestens 8 Zeichen.'; return; }
+    if (!pw) { fehler.textContent = 'Bitte geben Sie Ihr Passwort ein.'; return; }
+    const text = knopf.textContent;
     knopf.disabled = true; knopf.textContent = 'Einen Moment …';
     try {
       if (code !== null) {
@@ -593,12 +614,13 @@ document.addEventListener('submit', async (e) => {
           return;
         }
       }
-      const r = await D.linkSenden(email, code);
-      if (r.demo) { await nachAnmeldung(); } else gehe('#/gesendet');
+      const r = code !== null ? await D.registrieren(email, pw, code) : await D.anmelden(email, pw);
+      if (r.fehler) { fehler.textContent = r.fehler; return; }
+      if (r.demo) await nachAnmeldung();
     } catch (err) {
-      fehler.textContent = 'Die E-Mail konnte nicht gesendet werden. Bitte versuchen Sie es später noch einmal.';
+      fehler.textContent = 'Das hat nicht geklappt. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.';
       console.error(err);
-    } finally { knopf.disabled = false; knopf.textContent = code !== null ? 'Buch freischalten' : 'Anmelde-Link senden'; }
+    } finally { knopf.disabled = false; knopf.textContent = text; }
   } else if (f.id === 'linkForm' || f.id === 'bestForm') {
     const link = f.id === 'linkForm' ? document.getElementById('linkFeld').value.trim() : location.href;
     const email = f.id === 'bestForm' ? document.getElementById('bestEmail').value.trim() : D.gespeicherteEmail();
