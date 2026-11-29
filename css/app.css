@@ -98,8 +98,8 @@ textarea.eingabe { padding: 14px 16px; min-height: 96px; font-size: 17px; }
 .rezeptkarte.aus { opacity: .6; }
 
 .nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--weiss); border-top: 1px solid var(--rand); padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); z-index: 10; }
-.nav > div { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; text-decoration: none; color: var(--text2); font-size: 14px; font-weight: 500; min-height: 60px; position: relative; }
+.nav > div { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; text-decoration: none; color: var(--text2); font-size: 13px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; min-height: 60px; position: relative; }
 .nav a[aria-current="page"] { color: var(--gruen); font-weight: 700; }
 .nav .zahl { position: absolute; top: 2px; left: calc(50% + 8px); background: var(--hinweis); color: #fff; border-radius: 0; font-size: 12px; padding: 0 6px; line-height: 18px; }
 
@@ -142,3 +142,23 @@ details summary { cursor: pointer; color: var(--gruen); font-weight: 600; min-he
 .code-eingabe::placeholder { text-transform: none; letter-spacing: 0; font-family: Inter, system-ui, sans-serif; font-size: 18px; }
 
 input[type=checkbox] { accent-color: #1A1A1A; }
+.hundefoto { width: 132px; height: 132px; background: var(--foto); border: 1px solid var(--rand2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--text2); font-size: 14px; cursor: pointer; overflow: hidden; position: relative; }
+.hundefoto img { width: 100%; height: 100%; object-fit: cover; }
+.hundefoto:focus-within { outline: 3px solid var(--text); outline-offset: 2px; }
+
+/* Wochenplan */
+.wochenwahl { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wochenwahl .daheim { min-width: 52px; min-height: 48px; font-size: 22px; color: var(--text); }
+.wochenwahl .zier { font-size: 15px; }
+.planliste { display: flex; flex-direction: column; border-top: 1px solid var(--rand); }
+.plantag { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rand); min-height: 72px; }
+.plantag.heute { background: var(--gruen-hell); margin: 0 -20px; padding-left: 20px; padding-right: 20px; }
+.plandatum { width: 56px; flex: none; display: flex; flex-direction: column; font-size: 15px; line-height: 1.25; }
+.plandatum .zier { font-size: 15px; color: var(--text); }
+.plandatum small { font-size: 12px; color: var(--text2); }
+.planrezept { flex: 1; min-width: 0; display: flex; flex-direction: column; text-decoration: none; color: var(--text); }
+.planrezept .titel { font-family: var(--kopf); font-weight: 500; text-transform: uppercase; font-size: 16px; line-height: 1.2; }
+.planrezept .meta { font-size: 14px; color: var(--text2); }
+.planaktionen { display: flex; gap: 6px; flex: none; }
+.planaktionen .daheim { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--text); font-size: 14px; }
+.planleer { flex: 1; min-height: 52px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--rand2); color: var(--text); text-decoration: none; font-weight: 600; }

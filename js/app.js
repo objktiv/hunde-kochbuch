@@ -5,10 +5,10 @@ import { VIDEO_URL, KONTAKT_EMAIL } from './firebase-config.js';
 // ---------------------------------------------------------------------
 // Zustand
 // ---------------------------------------------------------------------
-const PROFIL_LEER = { name: '', gewicht: 10, phase: 'erwachsen', aktivitaet: 'normal', kastriert: false, allergien: [], maengel: '' };
+const PROFIL_LEER = { name: '', gewicht: 10, phase: 'erwachsen', aktivitaet: 'normal', kastriert: false, allergien: [], maengel: '', foto: '' };
 const S = {
   bereit: false, nutzer: null, frei: false, freiStatus: null,
-  profil: { ...PROFIL_LEER }, einkauf: { items: [], vorrat: [] },
+  profil: { ...PROFIL_LEER }, einkauf: { items: [], vorrat: [], plan: {} }, planWoche: 0, planOffen: false,
   rezepte: [], filter: 'alle', suche: '', zeigeAus: false,
   rechner: {}, installEvent: null, entwurf: null,
 };
@@ -28,6 +28,7 @@ const I = {
   lupe: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4D5B54" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
   filter: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>`,
   achtung: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7A5C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>`,
+  kalender: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>`,
   haken: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
   teilen: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Teilen-Symbol"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>`,
 };
@@ -59,7 +60,8 @@ function nav(aktiv) {
   const offen = S.einkauf.items.filter((x) => !x.erledigt && !S.einkauf.vorrat.includes(x.key)).length;
   return `<nav class="nav" aria-label="Hauptmenü"><div>
     <a href="#/rezepte" ${aktiv === 'rezepte' ? 'aria-current="page"' : ''}>${I.buch}Rezepte</a>
-    <a href="#/einkauf" ${aktiv === 'einkauf' ? 'aria-current="page"' : ''}>${I.liste}Einkaufsliste${offen ? `<span class="zahl">${offen}</span>` : ''}</a>
+    <a href="#/plan" ${aktiv === 'plan' ? 'aria-current="page"' : ''}>${I.kalender}Wochenplan</a>
+    <a href="#/einkauf" ${aktiv === 'einkauf' ? 'aria-current="page"' : ''}>${I.liste}Einkauf${offen ? `<span class="zahl">${offen}</span>` : ''}</a>
     <a href="#/profil" ${aktiv === 'profil' ? 'aria-current="page"' : ''}>${I.person()}${esc(S.profil.name || 'Mein Hund')}</a>
   </div></nav>`;
 }
@@ -161,7 +163,12 @@ function seiteProfil() {
   return `${demoBand()}<main class="seite ${erst ? '' : 'mit-nav'}">
     <div class="kopfzeile">${erst ? '' : `<a class="rund" href="#/rezepte" aria-label="Zurück">${I.zurueck}</a>`}
       <span class="leise klein" style="font-weight:500">${erst ? 'Einmalig ausfüllen' : 'Profil ändern'}</span></div>
-    <div style="display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center">
+      <label class="hundefoto" title="Foto von Ihrem Hund">
+        ${p.foto ? `<img src="${p.foto}" alt="Foto von ${esc(p.name || 'Ihrem Hund')}">` : `${I.kamera}<span>Foto hinzufügen</span>`}
+        <input type="file" id="fotoWahl" accept="image/*" class="nur-sr">
+      </label>
+      ${p.foto ? `<button type="button" class="knopf leise" style="min-height:40px;width:auto" data-aktion="fotoWeg">Foto entfernen</button>` : ''}
       <h1>${erst ? 'Erzählen Sie uns von Ihrem Hund' : 'Ihr Hund'}</h1>
       <p class="leise">Damit passen wir jedes Rezept an. Sie können alles später ändern.</p>
     </div>
@@ -253,6 +260,7 @@ function seiteRezepte() {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
       <div style="display:flex;flex-direction:column;gap:4px"><span class="zier leise" style="font-size:13px">${gruss()}</span>
       <h1>Rezepte für ${esc(hund())}</h1></div>
+      ${S.profil.foto ? `<a href="#/profil" aria-label="Profil öffnen" style="flex:none"><img src="${S.profil.foto}" alt="" style="width:64px;height:64px;object-fit:cover;display:block;border:1px solid var(--rand)"></a>` : ''}
     </div>
     <a class="profilzeile" href="#/profil">${I.person('#1A1A1A')}<span>${profilText()}</span><span style="color:var(--gruen);font-weight:600">Ändern</span></a>
     ${installHinweis}
@@ -340,6 +348,12 @@ function seiteRezept(id) {
         <h2 style="margin-bottom:8px">Zutaten</h2>
         ${zeilen}
         <button class="knopf rahmen" style="margin-top:14px" data-aktion="aufListe" data-id="${r.id}">Auf die Einkaufsliste</button>
+        ${!snack && a.geeignet ? `<button class="knopf rahmen" style="margin-top:10px" data-aktion="planOffen" aria-expanded="${S.planOffen}">In den Wochenplan</button>
+        ${S.planOffen ? `<div class="karte" style="margin-top:10px;gap:10px"><span class="klein leise">An welchen Tagen? Nochmal tippen entfernt das Rezept wieder.</span>
+          <div class="wahl">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = heute(); d.setDate(d.getDate() + i); const t = isoTag(d); const drin = S.einkauf.plan[t] === r.id; const anderes = S.einkauf.plan[t] && !drin;
+            return `<button type="button" class="chip" data-aktion="planTag" data-tag="${t}" data-id="${r.id}" aria-pressed="${drin}" title="${anderes ? 'ersetzt das geplante Rezept' : ''}">${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : TAGE_KURZ[d.getDay()] + ' ' + datumKurz(d)}${anderes ? ' •' : ''}</button>`; }).join('')}</div>
+          <span class="klein leise">• = an diesem Tag ist schon ein anderes Rezept geplant, es wird ersetzt.</span>
+          <a class="knopf leise" style="min-height:40px" href="#/plan">Zum Wochenplan</a></div>` : ''}` : ''}
       </section>
       <section style="display:flex;flex-direction:column;gap:14px">
         <h2>Zubereitung</h2>
@@ -350,6 +364,119 @@ function seiteRezept(id) {
       <p class="fuss">Kalorien sind Durchschnittswerte. Die Rezepte ersetzen keine tierärztliche Beratung.</p>
     </div>
   </main>${nav('rezepte')}`;
+}
+
+
+// ---------------------------------------------------------------------
+// Wochenplan
+// ---------------------------------------------------------------------
+const TAGE_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const TAGE_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+function isoTag(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function ausIso(t) { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); }
+function heute() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+// 7 Tage ab heute (bzw. ab heute + n Wochen)
+function wochentage(offset = 0) {
+  const d = heute(); d.setDate(d.getDate() + offset * 7);
+  return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x; });
+}
+function datumKurz(d) { return `${d.getDate()}.${d.getMonth() + 1}.`; }
+function planSpeichern() {
+  // alte Einträge (älter als 14 Tage) aufräumen
+  const grenze = heute(); grenze.setDate(grenze.getDate() - 14);
+  for (const t of Object.keys(S.einkauf.plan)) if (ausIso(t) < grenze) delete S.einkauf.plan[t];
+  D.speichern({ einkauf: S.einkauf });
+}
+function passendeHauptmahlzeiten() {
+  const KAPITEL = { welpe: ['welpe'], erwachsen: ['alltag', 'barf', 'allergie'], senior: ['senior', 'alltag', 'barf', 'allergie'] };
+  const erlaubt = KAPITEL[S.profil.phase] || KAPITEL.erwachsen;
+  return S.rezepte.filter((r) => r.art !== 'snack' && erlaubt.includes(r.kat))
+    .sort((x, y) => erlaubt.indexOf(x.kat) - erlaubt.indexOf(y.kat))
+    .map((r) => ({ r, a: R.anpassen(r, S.profil.allergien) })).filter((x) => x.a.geeignet);
+}
+function tagesKcalRezept(r) {
+  const a = R.anpassen(r, S.profil.allergien);
+  return R.kcalRund(R.kcalSumme(a.zut, R.faktor(r, S.profil, S.profil.gewicht, 1)));
+}
+
+function seitePlan() {
+  const tage = wochentage(S.planWoche);
+  const h = isoTag(heute());
+  const plan = S.einkauf.plan;
+  const titelWoche = (S.planWoche === 0 ? 'Ab heute · ' : '') + `${datumKurz(tage[0])} – ${datumKurz(tage[6])}`;
+  // Kochgruppen: gleiche Rezepte an aufeinanderfolgenden Tagen
+  const gruppen = [];
+  for (const d of tage) {
+    const id = plan[isoTag(d)];
+    const letzte = gruppen[gruppen.length - 1];
+    if (id && letzte && letzte.id === id && (d - letzte.bis) === 864e5) { letzte.bis = d; letzte.n++; }
+    else if (id) gruppen.push({ id, von: d, bis: d, n: 1 });
+  }
+  const zeilen = tage.map((d) => {
+    const t = isoTag(d); const r = S.rezepte.find((x) => x.id === plan[t]);
+    const istHeute = t === h;
+    return `<div class="plantag ${istHeute ? 'heute' : ''}">
+      <div class="plandatum"><span class="zier">${TAGE_KURZ[d.getDay()]}</span><span>${datumKurz(d)}</span>${istHeute ? '<small>heute</small>' : ''}</div>
+      ${r ? `<a class="planrezept" href="#/rezept/${esc(r.id)}"><span class="titel">${esc(r.titel)}</span><span class="meta">ca. ${tagesKcalRezept(r)} kcal</span></a>
+        <div class="planaktionen"><a class="daheim" href="#/plan/waehlen/${t}" aria-label="Rezept für ${TAGE_LANG[d.getDay()]} ändern">Ändern</a>
+        <button class="daheim" data-aktion="planWeg" data-tag="${t}" aria-label="Rezept für ${TAGE_LANG[d.getDay()]} entfernen">✕</button></div>`
+        : `<a class="planleer" href="#/plan/waehlen/${t}">+ Rezept wählen</a>`}
+    </div>`;
+  }).join('');
+  const geplant = tage.filter((d) => plan[isoTag(d)]).length;
+  const kochen = gruppen.map((g) => {
+    const r = S.rezepte.find((x) => x.id === g.id); if (!r) return '';
+    const kt = R.kuehlTage(r.halt);
+    const zeit = g.n === 1 ? `${TAGE_LANG[g.von.getDay()]}` : `${TAGE_KURZ[g.von.getDay()]}–${TAGE_KURZ[g.bis.getDay()]}`;
+    return `<li><strong>${esc(zeit)}:</strong> ${esc(r.titel)}${g.n > 1 ? `, einmal für ${g.n} Tage kochen` : ''}${kt && g.n > kt ? `. Hält ${kt} ${kt === 1 ? 'Tag' : 'Tage'} im Kühlschrank, den Rest gleich einfrieren` : ''}.</li>`;
+  }).join('');
+  return `${demoBand()}<main class="seite mit-nav">
+    <h1>Wochenplan</h1>
+    <div class="wochenwahl">
+      <button class="daheim" data-aktion="planWoche" data-d="-1" aria-label="Woche zurück">‹</button>
+      <span class="zier">${titelWoche}</span>
+      <button class="daheim" data-aktion="planWoche" data-d="1" aria-label="Woche vor">›</button>
+    </div>
+    <div class="planliste">${zeilen}</div>
+    ${geplant ? `<button class="knopf" data-aktion="planEinkauf">Woche auf die Einkaufsliste</button>
+      <div class="info"><span class="etikett">So kochen Sie</span><ul style="margin:0;padding-left:20px">${kochen}</ul></div>`
+      : `<div class="info"><span>Tippen Sie bei einem Tag auf <strong>„+ Rezept wählen“</strong>. Danach können Sie die Zutaten für die ganze Woche mit einem Tipp auf die Einkaufsliste setzen.</span></div>`}
+    <p class="klein leise">Abwechslung bei den Fleischsorten ist gut für Ihren Hund. Wenn Sie dauerhaft selbst kochen, sprechen Sie den Plan bitte mit Ihrem Tierarzt oder Ernährungsberater ab.</p>
+  </main>${nav('plan')}`;
+}
+
+function seitePlanWahl(t) {
+  const d = ausIso(t);
+  const liste = passendeHauptmahlzeiten();
+  const aktuell = S.einkauf.plan[t];
+  return `<main class="seite">
+    <div class="kopfzeile"><a class="rund" href="#/plan" aria-label="Zurück">${I.zurueck}</a>
+      <span class="leise klein">${TAGE_LANG[d.getDay()]}, ${datumKurz(d)}</span></div>
+    <h1>Rezept wählen</h1>
+    <p class="leise">Passend für ${esc(hundKurz())}. Die Menge wird für ${esc(hundKurz())} berechnet.</p>
+    <div class="liste">${liste.map(({ r, a }) => `<button class="rezeptkarte" style="text-align:left;width:100%;cursor:pointer;font:inherit${r.id === aktuell ? ';border:2px solid var(--text)' : ''}" data-aktion="planSetzen" data-tag="${t}" data-id="${esc(r.id)}">
+      ${foto(r.id, 'Foto')}<span class="txt"><span class="kat">${KAT[r.kat]}${r.art === 'barf' && r.kat !== 'barf' ? ' · BARF' : ''}</span>
+      <span class="titel">${esc(r.titel)}</span><span class="meta">ca. ${tagesKcalRezept(r)} kcal${a.hinweise.length ? ' · angepasst' : ''}</span></span></button>`).join('')}</div>
+  </main>`;
+}
+
+function planWocheAufListe() {
+  const tage = wochentage(S.planWoche).map(isoTag).filter((t) => S.einkauf.plan[t]);
+  for (const t of tage) {
+    const r = S.rezepte.find((x) => x.id === S.einkauf.plan[t]); if (!r) continue;
+    const a = R.anpassen(r, S.profil.allergien);
+    const f = R.faktor(r, S.profil, S.profil.gewicht, 1);
+    for (const z of a.zut) {
+      const p = R.einkaufsPosten(z, f); if (!p) continue;
+      let da = S.einkauf.items.find((x) => x.key === p.key);
+      if (!da) { da = { ...p, menge: 0, quellen: [] }; S.einkauf.items.push(da); }
+      da.menge += p.menge; da.erledigt = false;
+      if (!da.quellen.includes(r.titel)) da.quellen.push(r.titel);
+    }
+  }
+  D.speichern({ einkauf: S.einkauf });
+  toast(`Zutaten für ${tage.length} ${tage.length === 1 ? 'Tag' : 'Tage'} stehen auf der Einkaufsliste.`);
+  gehe('#/einkauf');
 }
 
 function postenMenge(p) {
@@ -469,6 +596,8 @@ function render() {
   else if (h.startsWith('#/profil')) html = seiteProfil();
   else if (h.startsWith('#/rezept/')) html = seiteRezept(decodeURIComponent(h.slice(9)));
   else if (h.startsWith('#/einkauf')) html = seiteEinkauf();
+  else if (h.startsWith('#/plan/waehlen/')) html = seitePlanWahl(h.slice(15));
+  else if (h.startsWith('#/plan')) html = seitePlan();
   else if (h.startsWith('#/installieren')) html = seiteInstallieren();
   else if (h.startsWith('#/hilfe')) html = seiteHilfe();
   else html = seiteRezepte();
@@ -478,6 +607,7 @@ let letzteRoute = '';
 window.addEventListener('hashchange', () => {
   const neu = location.hash.split('/')[1];
   if (neu !== 'profil') S.entwurf = null;
+  S.planOffen = false;
   document.querySelector('.toast')?.remove();
   render();
   if (letzteRoute !== location.hash) window.scrollTo(0, 0);
@@ -561,6 +691,22 @@ document.addEventListener('click', async (e) => {
     const r = await S.installEvent.userChoice; S.installEvent = null;
     if (r.outcome === 'accepted') toast('Das Kochbuch ist jetzt auf Ihrem Startbildschirm.');
     render();
+  } else if (ak === 'planWoche') {
+    S.planWoche = Math.max(-1, Math.min(4, S.planWoche + +el.dataset.d)); render();
+  } else if (ak === 'planWeg') {
+    delete S.einkauf.plan[el.dataset.tag]; planSpeichern(); render();
+  } else if (ak === 'planSetzen') {
+    S.einkauf.plan[el.dataset.tag] = el.dataset.id; planSpeichern(); gehe('#/plan');
+  } else if (ak === 'planEinkauf') {
+    planWocheAufListe();
+  } else if (ak === 'planOffen') {
+    S.planOffen = !S.planOffen; render();
+  } else if (ak === 'planTag') {
+    const t = el.dataset.tag, id = el.dataset.id;
+    if (S.einkauf.plan[t] === id) delete S.einkauf.plan[t]; else S.einkauf.plan[t] = id;
+    planSpeichern(); render();
+  } else if (ak === 'fotoWeg') {
+    p.foto = ''; render();
   } else if (ak === 'pwVergessen') {
     const email = (document.getElementById('email')?.value || '').trim();
     const fehler = document.getElementById('startFehler');
@@ -572,7 +718,7 @@ document.addEventListener('click', async (e) => {
   } else if (ak === 'installSpaeter') {
     D.LS.set('install_spaeter', Date.now()); gehe('#/rezepte');
   } else if (ak === 'abmelden') {
-    await D.abmelden(); S.nutzer = null; S.frei = false; S.freiStatus = null; S.profil = { ...PROFIL_LEER }; S.einkauf = { items: [], vorrat: [] };
+    await D.abmelden(); S.nutzer = null; S.frei = false; S.freiStatus = null; S.profil = { ...PROFIL_LEER }; S.einkauf = { items: [], vorrat: [], plan: {} };
     gehe('#/start');
   } else if (ak === 'kontoLoeschen') {
     if (!confirm('Alle Ihre Daten (Hundeprofil, Einkaufsliste, Konto) werden gelöscht. Ihr Buch-Code kann danach nicht mehr verwendet werden. Fortfahren?')) return;
@@ -581,7 +727,23 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-document.addEventListener('change', (e) => {
+async function fotoVerkleinern(datei, groesse = 400) {
+  const url = URL.createObjectURL(datei);
+  try {
+    const img = await new Promise((ok, fehler) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fehler; i.src = url; });
+    const seite = Math.min(img.naturalWidth, img.naturalHeight);
+    const c = document.createElement('canvas'); c.width = c.height = groesse;
+    c.getContext('2d').drawImage(img, (img.naturalWidth - seite) / 2, (img.naturalHeight - seite) / 2, seite, seite, 0, 0, groesse, groesse);
+    return c.toDataURL('image/jpeg', 0.8);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'fotoWahl' && e.target.files[0] && S.entwurf) {
+    try { S.entwurf.foto = await fotoVerkleinern(e.target.files[0]); render(); toast('Foto übernommen. Bitte unten auf Speichern tippen.'); }
+    catch { toast('Dieses Foto konnte nicht geöffnet werden. Bitte ein anderes wählen.'); }
+    return;
+  }
   if (e.target.id === 'pwZeigen') document.getElementById('passwort').type = e.target.checked ? 'text' : 'password';
 });
 
@@ -657,7 +819,7 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.in
 // ---------------------------------------------------------------------
 function nutzerdatenUebernehmen(d) {
   if (d.profil) S.profil = { ...PROFIL_LEER, ...d.profil };
-  if (d.einkauf) S.einkauf = { items: d.einkauf.items || [], vorrat: d.einkauf.vorrat || [] };
+  if (d.einkauf) S.einkauf = { items: d.einkauf.items || [], vorrat: d.einkauf.vorrat || [], plan: d.einkauf.plan || {} };
 }
 
 async function nachAnmeldung() {
