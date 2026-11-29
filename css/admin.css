@@ -1,0 +1,95 @@
+/* Verwaltung: breites Dashboard im objktiv-Stil */
+body.admin { background: #F3F0EB; font-size: 15px; }
+.a-mitte { max-width: 440px; margin: 8vh auto; padding: 32px; background: var(--weiss); border: 1px solid var(--rand); display: flex; flex-direction: column; gap: 18px; }
+.a-mitte .knopf { min-height: 52px; }
+
+.a-layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.a-seite { background: #1A1A1A; color: #FCFAF7; display: flex; flex-direction: column; padding: 22px 16px; gap: 6px; position: sticky; top: 0; height: 100vh; }
+.a-seite .a-marke { display: flex; align-items: center; gap: 10px; margin: 0 6px 22px; }
+.a-seite .a-marke img { width: 42px; height: 42px; background: #FCFAF7; object-fit: contain; }
+.a-seite .a-marke span { font-family: var(--zier); letter-spacing: 1.5px; font-size: 14px; line-height: 1.3; text-transform: uppercase; }
+.a-seite a { color: #CFC9C1; text-decoration: none; padding: 12px 12px; display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.a-seite a:hover { background: #2A2A2A; color: #fff; }
+.a-seite a[aria-current="page"] { background: #FCFAF7; color: #1A1A1A; font-weight: 600; }
+.a-seite .a-unten { margin-top: auto; font-size: 13px; color: #9A958E; padding: 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.a-seite .a-unten button, .a-seite .a-unten a { background: none; border: 1px solid #444; color: #CFC9C1; padding: 8px 10px; cursor: pointer; font: inherit; text-align: left; }
+
+.a-haupt { padding: 28px 36px 120px; min-width: 0; }
+.a-kopf { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+.a-kopf h1 { font-size: 30px; }
+.a-kopf p { color: var(--text2); margin-top: 6px; }
+.a-knopf { min-height: 42px; padding: 0 18px; background: #1A1A1A; color: #fff; border: 1px solid #1A1A1A; font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
+.a-knopf.hell { background: #fff; color: #1A1A1A; border-color: var(--rand2); }
+.a-knopf.leise { background: none; border-color: transparent; color: var(--text); text-transform: none; letter-spacing: 0; font-weight: 500; text-decoration: underline; padding: 0 8px; }
+.a-knopf.klein { min-height: 34px; padding: 0 12px; font-size: 12px; }
+.a-knopf[disabled] { opacity: .45; cursor: default; }
+
+.a-karte { background: #fff; border: 1px solid var(--rand); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.a-karte h2 { font-size: 16px; letter-spacing: 1px; }
+.a-raster { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.a-zahl { background: #fff; border: 1px solid var(--rand); padding: 18px 20px; }
+.a-zahl b { display: block; font-family: var(--kopf); font-size: 36px; font-weight: 500; line-height: 1.1; }
+.a-zahl span { color: var(--text2); font-family: var(--zier); letter-spacing: 1px; font-size: 12px; text-transform: uppercase; }
+.a-feld { display: flex; flex-direction: column; gap: 6px; }
+.a-feld label, .a-feld .lbl { font-size: 13px; font-weight: 600; color: var(--text); }
+.a-feld small { color: var(--text2); font-size: 12px; }
+.a-in { min-height: 42px; border: 1px solid var(--rand2); background: #fff; padding: 0 12px; font: inherit; font-size: 15px; width: 100%; }
+textarea.a-in { padding: 10px 12px; min-height: 70px; resize: vertical; }
+.a-in:focus { outline: 2px solid #1A1A1A; outline-offset: -1px; border-color: #1A1A1A; }
+.a-zeile { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+.a-zeile > .a-feld { flex: 1; min-width: 160px; }
+.a-tab { width: 100%; border-collapse: collapse; }
+.a-tab th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .8px; padding: 8px 8px; border-bottom: 1px solid var(--rand); }
+.a-tab td { padding: 10px 8px; border-bottom: 1px solid var(--rand); vertical-align: middle; }
+.a-tab tr:hover td { background: #FBF9F6; }
+.a-hinweis { font-size: 13px; color: var(--text2); }
+.a-ok { color: #2E6A4F; }
+.a-warn { color: #9A3B12; }
+.a-meldung { position: fixed; right: 24px; bottom: 96px; background: #1A1A1A; color: #fff; padding: 14px 18px; font-size: 14px; z-index: 50; max-width: 420px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+
+/* Rezept-Editor: Liste | Formular | Vorschau */
+.r-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.r-liste { background: #fff; border: 1px solid var(--rand); position: sticky; top: 20px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; }
+.r-liste .kopf { padding: 14px; border-bottom: 1px solid var(--rand); display: flex; flex-direction: column; gap: 10px; }
+.r-liste .inhalt { overflow-y: auto; }
+.r-liste h3 { font-family: var(--zier); font-size: 11px; letter-spacing: 1.2px; color: var(--text2); text-transform: uppercase; padding: 12px 14px 6px; margin: 0; font-weight: 400; }
+.r-liste button.eintrag { display: block; width: 100%; text-align: left; background: none; border: 0; border-left: 3px solid transparent; padding: 9px 14px; font: inherit; cursor: pointer; }
+.r-liste button.eintrag:hover { background: #F6F3EE; }
+.r-liste button.eintrag.aktiv { background: #F1ECE5; border-left-color: #1A1A1A; font-weight: 600; }
+.r-liste button.eintrag.aus { color: var(--text2); text-decoration: line-through; }
+.r-liste button.eintrag small { display: block; color: var(--text2); font-weight: 400; font-size: 12px; }
+.r-form { display: flex; flex-direction: column; gap: 16px; }
+.r-zut td { padding: 6px 4px; border-bottom: 1px solid var(--rand); vertical-align: top; }
+.r-zut th { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--text2); text-align: left; padding: 4px; font-weight: 600; }
+.r-zut .a-in { min-height: 38px; }
+.r-zut .al { font-size: 11px; color: #9A3B12; display: block; margin-top: 3px; }
+.r-schritt { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: start; }
+.r-schritt .nr { width: 30px; height: 30px; background: #1A1A1A; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; margin-top: 6px; }
+.r-schritt .knoepfe { display: flex; gap: 4px; margin-top: 4px; }
+.r-icon { width: 34px; height: 34px; border: 1px solid var(--rand2); background: #fff; cursor: pointer; font-size: 14px; }
+.r-icon:hover { border-color: #1A1A1A; }
+.r-leiste { position: fixed; left: 240px; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--rand); padding: 12px 36px; display: flex; align-items: center; gap: 14px; z-index: 20; }
+.r-leiste .status { flex: 1; font-size: 14px; color: var(--text2); }
+.r-vorschau { position: sticky; top: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.r-vorschau .lbl { font-family: var(--zier); font-size: 11px; letter-spacing: 1.2px; color: var(--text2); text-transform: uppercase; }
+.telefon { width: 330px; height: calc(100vh - 90px); max-height: 800px; border: 10px solid #1A1A1A; border-radius: 34px; background: var(--bg); overflow-y: auto; font-size: 15px; }
+.telefon .seite { padding: 18px 16px 30px; gap: 16px; }
+.telefon h1 { font-size: 24px; }
+.telefon .foto { min-height: 170px; border-radius: 0; }
+.leer-hinweis { padding: 60px 20px; text-align: center; color: var(--text2); background: #fff; border: 1px dashed var(--rand2); }
+
+@media (max-width: 1450px) { .r-grid { grid-template-columns: 260px minmax(0, 1fr); } .r-vorschau { display: none; } }
+@media (max-width: 900px) {
+  .a-layout { grid-template-columns: 1fr; }
+  .a-seite { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 10px; }
+  .a-seite .a-marke, .a-seite .a-unten { display: none; }
+  .a-haupt { padding: 18px 14px 120px; }
+  .r-grid { grid-template-columns: 1fr; }
+  .r-liste { position: static; max-height: 300px; }
+  .r-leiste { left: 0; padding: 10px 14px; }
+}
+
+.r-zut .a-in { padding-left: 8px; padding-right: 8px; }
+.r-zut td:last-child { display: flex; gap: 4px; }
+.r-zut .r-icon { width: 30px; height: 30px; min-height: 30px; padding: 0; }
+.r-leiste[hidden] { display: none; }
