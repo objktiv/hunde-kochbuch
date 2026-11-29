@@ -19,15 +19,15 @@ const $app = document.getElementById('app');
 // ---------------------------------------------------------------------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const I = {
-  pfote: (c = '#2E6A4F', s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/><path d="M12 11c-3 0-5.5 3.5-5.5 6 0 1.7 1.3 2.5 2.8 2.5 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.8 2.8-2.5 0-2.5-2.5-6-5.5-6z"/></svg>`,
+  pfote: (c = '#1A1A1A', s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/><path d="M12 11c-3 0-5.5 3.5-5.5 6 0 1.7 1.3 2.5 2.8 2.5 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.8 2.8-2.5 0-2.5-2.5-6-5.5-6z"/></svg>`,
   kamera: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2h4l1.5 2"/></svg>`,
   zurueck: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E2B24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>`,
   person: (c = 'currentColor') => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>`,
   buch: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h6"/></svg>`,
   liste: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>`,
   lupe: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4D5B54" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
-  filter: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E6A4F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>`,
-  achtung: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A84E22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>`,
+  filter: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>`,
+  achtung: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7A5C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>`,
   haken: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
   teilen: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Teilen-Symbol"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>`,
 };
@@ -39,6 +39,10 @@ const FILTER = [
 const hund = () => S.profil.name || 'Ihren Hund';
 const hundKurz = () => S.profil.name || 'Ihr Hund';
 
+function marke() {
+  return `<div class="marke"><span style="position:relative;display:inline-flex;width:56px;height:56px;align-items:center;justify-content:center">${I.pfote('#1A1A1A', 34)}<img src="bilder/logo.png" alt="objktiv" style="position:absolute;inset:0;background:var(--bg)" onerror="this.remove()"></span>
+    <span><span class="name">Hunde-Kochbuch</span><span class="zeile2">ein Buch von objktiv</span></span></div>`;
+}
 function foto(id, text, klasse = '') {
   return `<div class="foto ${klasse}">${I.kamera}<span>${esc(text)}</span>${id ? `<img src="bilder/${esc(id)}.jpg" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>`;
 }
@@ -68,7 +72,7 @@ function seiteStart(param = {}) {
   const nurEmail = param.nurEmail;
   const code = new URLSearchParams(location.search).get('code') || D.LS.get('code_offen') || '';
   return `${demoBand()}<main class="seite">
-    <div class="marke">${I.pfote()}<span>Hunde-Kochbuch</span></div>
+    ${marke()}
     ${foto('start', 'Ihr Foto: Hund in der Küche')}
     <div style="display:flex;flex-direction:column;gap:10px">
       <h1>${nurEmail ? 'Willkommen zurück' : 'Willkommen in der Hundeküche'}</h1>
@@ -94,7 +98,7 @@ function seiteStart(param = {}) {
 
 function seiteLinkGesendet() {
   return `<main class="seite">
-    <div class="marke">${I.pfote()}<span>Hunde-Kochbuch</span></div>
+    ${marke()}
     <h1>Bitte schauen Sie in Ihr E-Mail-Postfach</h1>
     <p>Wir haben eine E-Mail an <strong>${esc(D.gespeicherteEmail())}</strong> geschickt. Tippen Sie in der E-Mail auf den Link. Danach sind Sie angemeldet.</p>
     <div class="info"><span class="etikett">Keine E-Mail da?</span><span>Warten Sie zwei Minuten und schauen Sie auch im Ordner „Spam“ oder „Werbung“ nach.</span></div>
@@ -112,7 +116,7 @@ function seiteLinkGesendet() {
 
 function seiteEmailBestaetigen() {
   return `<main class="seite">
-    <div class="marke">${I.pfote()}<span>Hunde-Kochbuch</span></div>
+    ${marke()}
     <h1>Fast geschafft</h1>
     <p>Bitte geben Sie zur Sicherheit noch einmal Ihre E-Mail-Adresse ein.</p>
     <form id="bestForm" class="knopfreihe">
@@ -132,7 +136,7 @@ function seiteFreischaltFehler() {
     netz: 'Keine Verbindung. Bitte prüfen Sie Ihr Internet und versuchen Sie es noch einmal.',
   }[S.freiStatus] || 'Das hat nicht geklappt.';
   return `<main class="seite">
-    <div class="marke">${I.pfote()}<span>Hunde-Kochbuch</span></div>
+    ${marke()}
     <h1>Buch freischalten</h1>
     <div class="hinweis">${I.achtung}<p>${esc(t)}</p></div>
     <form id="codeNachForm" class="knopfreihe" style="gap:18px">
@@ -177,7 +181,7 @@ function seiteProfil() {
     <div class="hinweis">${I.achtung}<p>Futterzusätze bitte immer mit Ihrem Tierarzt absprechen. Die App dosiert keine Zusätze.</p></div>
     <p id="profilFehler" class="fehler" role="alert"></p>
     <button class="knopf" data-aktion="profilSpeichern">${erst ? 'Passende Rezepte zeigen' : 'Speichern'}</button>
-    ${erst ? '' : `<div class="karte" style="gap:6px">
+    ${erst ? `<button class="knopf leise" data-aktion="abmelden">Abmelden</button>` : `<div class="karte" style="gap:6px">
       <h2 style="font-size:19px">Konto</h2>
       <p class="klein leise">Angemeldet als ${esc(S.nutzer?.email || '')}</p>
       <a class="knopf leise" href="#/installieren">Kochbuch aufs Handy holen</a>
@@ -230,13 +234,13 @@ function seiteRezepte() {
       <div class="txt"><span class="kat">${KAT[r.kat]}${r.art === 'barf' && r.kat !== 'barf' ? ' · BARF' : ''}</span>
       <span class="titel">${esc(r.titel)}</span>
       <span class="meta">${ausgeblendet ? 'Enthält ' + esc(a.gruende.join(', ')) : rezeptMeta(r, a)}</span></div></a>`;
-  const installHinweis = zeigeInstallHinweis() ? `<a class="hinweis" href="#/installieren" style="text-decoration:none;align-items:center">${I.pfote('#A84E22', 26)}<span><strong>Kochbuch aufs Handy holen</strong><br>Dann ist es immer mit einem Tipp da.</span></a>` : '';
+  const installHinweis = zeigeInstallHinweis() ? `<a class="hinweis" href="#/installieren" style="text-decoration:none;align-items:center">${I.pfote('#7A5C3A', 26)}<span><strong>Kochbuch aufs Handy holen</strong><br>Dann ist es immer mit einem Tipp da.</span></a>` : '';
   return `${demoBand()}<main class="seite mit-nav">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-      <div style="display:flex;flex-direction:column;gap:4px"><span class="leise klein" style="font-weight:500">${gruss()}</span>
+      <div style="display:flex;flex-direction:column;gap:4px"><span class="zier leise" style="font-size:13px">${gruss()}</span>
       <h1>Rezepte für ${esc(hund())}</h1></div>
     </div>
-    <a class="profilzeile" href="#/profil">${I.person('#2E6A4F')}<span>${profilText()}</span><span style="color:var(--gruen);font-weight:600">Ändern</span></a>
+    <a class="profilzeile" href="#/profil">${I.person('#1A1A1A')}<span>${profilText()}</span><span style="color:var(--gruen);font-weight:600">Ändern</span></a>
     ${installHinweis}
     <label for="suche" class="nur-sr">Rezept suchen</label>
     <div class="suche">${I.lupe}<input id="suche" type="search" placeholder="Rezept oder Zutat suchen" value="${esc(S.suche)}" autocomplete="off"></div>
