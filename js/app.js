@@ -44,8 +44,10 @@ function marke() {
   return `<div class="marke"><span style="position:relative;display:inline-flex;width:56px;height:56px;align-items:center;justify-content:center">${I.pfote('#1A1A1A', 34)}<img src="bilder/logo.png" alt="objktiv" style="position:absolute;inset:0;background:var(--bg)" onerror="this.remove()"></span>
     <span><span class="name">Hunde-Kochbuch</span><span class="zeile2">ein Buch von objktiv</span></span></div>`;
 }
+let BILDER = D.vorschaubilderAusCache();
+const bildQuelle = (id) => BILDER[id] || `bilder/${id}.jpg`;
 function foto(id, text, klasse = '') {
-  return `<div class="foto ${klasse}">${I.kamera}<span>${esc(text)}</span>${id ? `<img src="bilder/${esc(id)}.jpg" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>`;
+  return `<div class="foto ${klasse}">${I.kamera}<span>${esc(text)}</span>${id ? `<img src="${esc(bildQuelle(id))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>`;
 }
 function toast(t) {
   document.querySelector('.toast')?.remove();
@@ -333,7 +335,7 @@ function seiteRezept(id) {
 
   return `<main style="flex:1;padding-bottom:110px">
     <div class="rezeptkopf foto" style="border-radius:0;min-height:300px">${I.kamera}<span>Ihr Foto: ${esc(r.foto)}</span>
-      <img src="bilder/${esc(r.id)}.jpg" alt="" onerror="this.remove()">
+      <img src="${esc(bildQuelle(r.id))}" alt="" ${r.bild ? `data-gross="${esc(r.id)}"` : ''} onerror="this.remove()">
       <a class="rund zurueck" href="#/rezepte" aria-label="Zurück zur Übersicht">${I.zurueck}</a></div>
     <div class="seite rezeptinhalt">
       <div style="display:flex;flex-direction:column;gap:10px">
@@ -653,6 +655,8 @@ function render() {
   else if (h.startsWith('#/hilfe')) html = seiteHilfe();
   else html = seiteRezepte();
   $app.innerHTML = html;
+  const gross = $app.querySelector('img[data-gross]');
+  if (gross) D.fotoLaden(gross.dataset.gross).then((url) => { if (url && gross.isConnected) gross.src = url; });
 }
 let letzteRoute = '';
 window.addEventListener('hashchange', () => {
@@ -886,6 +890,7 @@ async function nachAnmeldung() {
   if (S.frei) {
     const [rz, nd] = await Promise.all([D.rezepteLaden(), D.nutzerdatenLaden()]);
     S.rezepte = rz; nutzerdatenUebernehmen(nd);
+    D.vorschaubilderLaden().then((b) => { if (JSON.stringify(b) !== JSON.stringify(BILDER)) { BILDER = b; render(); } });
     D.aufAenderungenHoeren((d) => {
       nutzerdatenUebernehmen(d);
       if (!location.hash.startsWith('#/profil')) render();

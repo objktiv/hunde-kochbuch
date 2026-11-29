@@ -93,3 +93,8 @@ textarea.a-in { padding: 10px 12px; min-height: 70px; resize: vertical; }
 .r-zut td:last-child { display: flex; gap: 4px; }
 .r-zut .r-icon { width: 30px; height: 30px; min-height: 30px; padding: 0; }
 .r-leiste[hidden] { display: none; }
+.r-foto { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: start; }
+.r-foto .bild { position: relative; aspect-ratio: 4 / 3; background: #EDE8E1; display: flex; align-items: center; justify-content: center; color: var(--text2); font-size: 13px; overflow: hidden; }
+.r-foto .bild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.r-liste .eintrag .mini { float: right; width: 40px; height: 40px; object-fit: cover; margin-left: 8px; }
+@media (max-width: 900px) { .r-foto { grid-template-columns: 1fr; } }

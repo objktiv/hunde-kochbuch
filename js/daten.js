@@ -206,6 +206,28 @@ export async function rezepteLaden() {
   return cache ? cache.rezepte.filter((r) => !r.versteckt) : [];
 }
 
+// ---------- Rezeptfotos (in Firestore: inhalte/vorschaubilder und inhalte/foto-<id>) ----------
+export function vorschaubilderAusCache() { return LS.get('vorschaubilder', {}); }
+export async function vorschaubilderLaden() {
+  if (modus === 'demo') return {};
+  try {
+    const s = await fb.getDoc(fb.doc(db, 'inhalte', 'vorschaubilder'));
+    const d = s.exists() ? (s.data().bilder || {}) : {};
+    try { LS.set('vorschaubilder', d); } catch { /* Speicher voll: egal */ }
+    return d;
+  } catch { return LS.get('vorschaubilder', {}); }
+}
+const grossCache = new Map();
+export async function fotoLaden(id) {
+  if (modus === 'demo') return null;
+  if (grossCache.has(id)) return grossCache.get(id);
+  try {
+    const s = await fb.getDoc(fb.doc(db, 'inhalte', 'foto-' + id));
+    const url = s.exists() ? s.data().bild : null;
+    grossCache.set(id, url); return url;
+  } catch { return null; }
+}
+
 // ---------- Profil und Einkaufsliste ----------
 export function nutzerdatenAusCache() { return LS.get('cache_nutzer', {}); }
 

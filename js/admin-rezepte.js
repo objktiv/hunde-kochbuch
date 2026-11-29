@@ -8,6 +8,32 @@ const ARTEN = [['gekocht', 'Gekocht'], ['barf', 'BARF (roh)'], ['snack', 'Lecker
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const STOP = ['mit', 'und', 'fuer'];
 
+async function bildLaden(datei) {
+  const url = URL.createObjectURL(datei);
+  try { return await new Promise((ok, fehler) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fehler; i.src = url; }); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+// Großes Foto: längste Seite max. 1400 px, Datei klein genug für Firestore (< 1 MB)
+function grossBild(img) {
+  let max = 1400, q = 0.82, url = '';
+  for (let i = 0; i < 8; i++) {
+    const f = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    url = c.toDataURL('image/jpeg', q);
+    if (url.length < 850000) return url;
+    if (q > 0.6) q -= 0.1; else max -= 200;
+  }
+  return url;
+}
+// Kleines quadratisches Vorschaubild für die Rezeptliste
+function kleinBild(img, groesse = 160) {
+  const seite = Math.min(img.naturalWidth, img.naturalHeight);
+  const c = document.createElement('canvas'); c.width = c.height = groesse;
+  c.getContext('2d').drawImage(img, (img.naturalWidth - seite) / 2, (img.naturalHeight - seite) / 2, seite, seite, 0, 0, groesse, groesse);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+
 export function kurzname(titel, vorhandene) {
   const s = titel.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
   const w = s.split(/[^a-z0-9]+/).filter((x) => x && !STOP.includes(x)).slice(0, 4);
@@ -19,6 +45,9 @@ export function kurzname(titel, vorhandene) {
 // Gibt eine Funktion zurück: darf die Ansicht verlassen werden? (fragt bei ungespeicherten Änderungen)
 export function rezeptEditor(h, fb, db, meldung) {
   const ref = fb.doc(db, 'inhalte', 'rezepte');
+  const refBilder = fb.doc(db, 'inhalte', 'vorschaubilder');
+  let bilder = {};         // id -> kleines Vorschaubild
+  let gross = null;        // großes Foto des gewählten Rezepts
   let daten = null;        // { stand, rezepte }
   let suche = '';
   let r = null;            // bearbeitete Kopie
@@ -38,7 +67,8 @@ export function rezeptEditor(h, fb, db, meldung) {
   // ---------------------------------------------------------------- Laden / Speichern
   (async () => {
     try {
-      const s = await fb.getDoc(ref);
+      const [s, sb] = await Promise.all([fb.getDoc(ref), fb.getDoc(refBilder).catch(() => null)]);
+      bilder = sb && sb.exists() ? (sb.data().bilder || {}) : {};
       daten = s.exists() ? s.data() : { rezepte: [] };
       daten.rezepte = daten.rezepte || [];
       const ziel = location.hash.split('/')[1];
@@ -60,7 +90,7 @@ export function rezeptEditor(h, fb, db, meldung) {
     const gr = KAPITEL.map(([k, label]) => {
       const rs = daten.rezepte.filter((x) => x.kat === k && (!q || x.titel.toLowerCase().includes(q) || x.zut.some((z) => z.name.toLowerCase().includes(q))));
       if (!rs.length) return '';
-      return `<h3>${label} (${rs.length})</h3>${rs.map((x) => `<button class="eintrag ${r && !istNeu && r.id === x.id ? 'aktiv' : ''} ${x.versteckt ? 'aus' : ''}" data-ak="waehlen" data-id="${esc(x.id)}">${esc(x.titel)}<small>${x.versteckt ? 'ausgeblendet · ' : ''}ca. ${Math.round(R.kcalSumme(x.zut))} kcal</small></button>`).join('')}`;
+      return `<h3>${label} (${rs.length})</h3>${rs.map((x) => `<button class="eintrag ${r && !istNeu && r.id === x.id ? 'aktiv' : ''} ${x.versteckt ? 'aus' : ''}" data-ak="waehlen" data-id="${esc(x.id)}">${bilder[x.id] ? `<img class="mini" src="${bilder[x.id]}" alt="">` : ''}${esc(x.titel)}<small>${x.versteckt ? 'ausgeblendet · ' : ''}ca. ${Math.round(R.kcalSumme(x.zut))} kcal</small></button>`).join('')}`;
     }).join('');
     $('rListe').innerHTML = `<div class="kopf"><input class="a-in" id="rSuche" type="search" placeholder="Rezept oder Zutat suchen" value="${esc(suche)}">
         <span class="a-hinweis">${daten.rezepte.length} Rezepte · ${daten.rezepte.filter((x) => x.versteckt).length} ausgeblendet</span></div>
@@ -73,14 +103,17 @@ export function rezeptEditor(h, fb, db, meldung) {
   function fragen() { return !geaendert || confirm('Ungespeicherte Änderungen verwerfen?'); }
   function waehlen(id) {
     if (!fragen()) return;
-    r = structuredClone(daten.rezepte.find((x) => x.id === id)); istNeu = false; geaendert = false;
+    r = structuredClone(daten.rezepte.find((x) => x.id === id)); istNeu = false; geaendert = false; gross = null;
     history.replaceState(null, '', '#rezepte/' + id);
     liste(); formular(); vorschau(); leiste();
+    if (r.bild) fb.getDoc(fb.doc(db, 'inhalte', 'foto-' + id)).then((d) => {
+      if (r && r.id === id && d.exists()) { gross = d.data().bild; fotoKarte(); vorschau(); }
+    }).catch(() => {});
   }
   function neu() {
     if (!fragen()) return;
     r = { id: '', kat: 'alltag', art: 'gekocht', titel: '', intro: '', merkmale: [], zut: [{ name: '', menge: 0, kcal100: 0 }], schritte: [''], halt: '', foto: '', stueck: null };
-    istNeu = true; geaendert = false;
+    istNeu = true; geaendert = false; gross = null;
     history.replaceState(null, '', '#rezepte/neu');
     liste(); formular(); vorschau(); leiste();
   }
@@ -118,6 +151,8 @@ export function rezeptEditor(h, fb, db, meldung) {
         <div class="a-feld"><label for="eMerk">Merkmale</label><input class="a-in" id="eMerk" value="${esc((r.merkmale || []).join(', '))}" placeholder="getreidefrei, ohne Huhn, fettarm"><small>Mit Komma trennen. Erscheinen als kleine Schilder über dem Titel.</small></div>
       </section>
 
+      <section class="a-karte" id="eFotoKarte"></section>
+
       <section class="a-karte"><h2>Zutaten</h2><p class="a-hinweis">Mengen als ${basis}. Die App rechnet sie für jeden Hund um.</p>
         <div style="overflow-x:auto"><table class="r-zut" id="eZut" style="width:100%">
           <tr><th>Zutat</th><th>Menge</th><th></th><th>kcal / 100 g</th><th title="Nur bei Stückzutaten wie Ei">g / Stück</th><th title="Nur bei gekochten Beilagen: Rohgewicht für die Einkaufsliste">roh g</th><th></th></tr>
@@ -141,13 +176,56 @@ export function rezeptEditor(h, fb, db, meldung) {
         <div class="a-feld"><label for="eFoto">Foto-Idee</label><input class="a-in" id="eFoto" value="${esc(r.foto)}"><small>Wird angezeigt, solange es kein Foto gibt.</small></div>
         <div class="a-hinweis" style="background:#F6F3EE;padding:12px 14px">
           <strong>QR-Adresse:</strong> <code>${esc(url)}</code>${istNeu ? ' (wird beim ersten Speichern festgelegt)' : ''}<br>
-          <strong>Foto-Datei:</strong> <code>bilder/${esc(r.id || kurzname(r.titel || 'neu', daten.rezepte.map((x) => x.id)))}.jpg</code> im GitHub-Ordner „bilder“<br>
           Die QR-Adresse bleibt immer gleich, auch wenn Sie den Titel ändern.</div>
         ${istNeu ? '' : `<div class="a-zeile"><button class="a-knopf hell" data-ak="${r.versteckt ? 'zeigen' : 'verstecken'}">${r.versteckt ? 'Wieder einblenden' : 'Für Kunden ausblenden'}</button>
           <span class="a-hinweis">${r.versteckt ? 'Dieses Rezept ist für Kunden ausgeblendet.' : 'Ausgeblendete Rezepte bleiben gespeichert und können jederzeit wieder eingeblendet werden.'}</span></div>`}
       </section>
       <p id="eFehler" class="fehler" role="alert"></p>`;
-    kontrolle();
+    kontrolle(); fotoKarte();
+  }
+
+  function bildFuer(id) { return gross || bilder[id] || (id ? `bilder/${id}.jpg` : ''); }
+  function fotoKarte() {
+    const k = $('eFotoKarte'); if (!k) return;
+    if (istNeu) { k.innerHTML = `<h2>Foto</h2><p class="a-hinweis">Bitte das Rezept zuerst speichern, danach können Sie hier ein Foto hochladen.</p>`; return; }
+    const src = bildFuer(r.id);
+    k.innerHTML = `<h2>Foto</h2>
+      <div class="r-foto">
+        <div class="bild">${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ''}<span>Noch kein Foto</span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+          <label class="a-knopf" style="cursor:pointer">${r.bild ? 'Anderes Foto wählen' : 'Foto hochladen'}<input type="file" id="eBildDatei" accept="image/*" hidden></label>
+          ${r.bild ? '<button class="a-knopf leise" data-ak="bildWeg">Foto entfernen</button>' : ''}
+          <p class="a-hinweis" id="eBildMsg">Querformat wirkt am besten. Das Foto wird automatisch verkleinert und ist sofort in der App zu sehen.</p>
+        </div></div>`;
+  }
+  async function bildHochladen(datei) {
+    if (geaendert) { alert('Bitte zuerst die Änderungen am Rezept speichern oder verwerfen.'); return; }
+    const msg = $('eBildMsg'); msg.textContent = 'Foto wird vorbereitet und hochgeladen …';
+    try {
+      const img = await bildLaden(datei);
+      const g = grossBild(img), k = kleinBild(img);
+      const stand = Date.now();
+      await fb.setDoc(fb.doc(db, 'inhalte', 'foto-' + r.id), { bild: g, stand });
+      bilder[r.id] = k;
+      await fb.setDoc(refBilder, { bilder, geaendert: fb.serverTimestamp() });
+      const x = daten.rezepte.find((y) => y.id === r.id); x.bild = stand; r.bild = stand;
+      await speichernDB();
+      gross = g; fotoKarte(); vorschau(); liste();
+      meldung('Foto gespeichert.');
+    } catch (err) { msg.textContent = 'Das Foto konnte nicht gespeichert werden: ' + (err.message || 'Datei nicht lesbar'); }
+  }
+  async function bildEntfernen() {
+    if (geaendert) { alert('Bitte zuerst die Änderungen am Rezept speichern oder verwerfen.'); return; }
+    if (!confirm('Foto von diesem Rezept entfernen?')) return;
+    try {
+      await fb.deleteDoc(fb.doc(db, 'inhalte', 'foto-' + r.id));
+      delete bilder[r.id];
+      await fb.setDoc(refBilder, { bilder, geaendert: fb.serverTimestamp() });
+      const x = daten.rezepte.find((y) => y.id === r.id); delete x.bild; delete r.bild;
+      await speichernDB();
+      gross = null; fotoKarte(); vorschau(); liste();
+      meldung('Foto entfernt.');
+    } catch (err) { alert('Entfernen nicht möglich: ' + err.message); }
   }
 
   function auslesen() {
@@ -181,7 +259,7 @@ export function rezeptEditor(h, fb, db, meldung) {
     const zut = r.zut.filter((z) => z.name);
     const tags = [{ gekocht: 'Gekocht', barf: 'BARF', snack: 'Leckerli' }[r.art], ...(r.merkmale || [])].filter(Boolean);
     const kcal = R.kcalSumme(zut.filter((z) => z.menge && z.kcal100));
-    v.innerHTML = `<div class="foto" style="min-height:170px">${r.id ? `<img src="bilder/${esc(r.id)}.jpg" alt="" onerror="this.remove()">` : ''}<span>Ihr Foto: ${esc(r.foto || '…')}</span></div>
+    v.innerHTML = `<div class="foto" style="min-height:170px">${r.id ? `<img src="${esc(bildFuer(r.id))}" alt="" onerror="this.remove()">` : ''}<span>Ihr Foto: ${esc(r.foto || '…')}</span></div>
       <div class="seite">
         <div style="display:flex;flex-direction:column;gap:8px">
           <div class="tags">${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
@@ -205,7 +283,7 @@ export function rezeptEditor(h, fb, db, meldung) {
 
   // ---------------------------------------------------------------- Ereignisse
   h.addEventListener('input', (e) => {
-    if (!r || !e.target.closest('#rForm')) return;
+    if (!r || !e.target.closest('#rForm') || e.target.type === 'file') return;
     auslesen(); kontrolle(); vorschau(); geaendertSetzen();
     if (e.target.dataset.f === 'name') {
       const al = R.allergeneVon(e.target.value).map((a) => R.ALLERGIEN.find((x) => x.id === a).label);
@@ -213,6 +291,7 @@ export function rezeptEditor(h, fb, db, meldung) {
     }
   });
   h.addEventListener('change', (e) => {
+    if (e.target.id === 'eBildDatei' && e.target.files[0]) { bildHochladen(e.target.files[0]); return; }
     if (r && ['eKat', 'eArt'].includes(e.target.id)) { auslesen(); const y = scrollY; formular(); vorschau(); scrollTo(0, y); }
   });
   h.addEventListener('click', async (e) => {
@@ -241,6 +320,7 @@ export function rezeptEditor(h, fb, db, meldung) {
       catch (err) { alert('Speichern nicht möglich: ' + err.message); }
     }
     else if (ak === 'speichern') speichern(b);
+    else if (ak === 'bildWeg') bildEntfernen();
   });
 
   async function speichern(knopf) {
