@@ -63,7 +63,7 @@ textarea.eingabe { padding: 14px 16px; min-height: 96px; font-size: 17px; }
 .wahl.zwei { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chip { min-height: 50px; padding: 0 16px; border-radius: 0; border: 2px solid var(--rand2); background: var(--weiss); font-size: 16px; font-weight: 500; cursor: pointer; }
 .chip[aria-pressed="true"] { border-color: var(--gruen); background: var(--gruen); color: var(--weiss); font-weight: 600; }
-.chips-scroll { display: flex; gap: 8px; overflow-x: auto; margin: 0 -20px; padding: 0 20px 4px; scrollbar-width: none; }
+.chips-scroll { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips-scroll .chip { flex: none; min-height: 46px; }
 
 .stepper { display: flex; align-items: center; justify-content: space-between; background: var(--weiss); border: 2px solid var(--rand2); border-radius: 0; padding: 6px; }

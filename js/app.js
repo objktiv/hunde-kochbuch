@@ -229,7 +229,17 @@ function seiteRezepte() {
     : S.filter === 'barf' ? r.art === 'barf'
     : S.filter === 'snack' ? r.art === 'snack' : r.kat === S.filter;
   const passtSuche = (r) => !q || r.titel.toLowerCase().includes(q) || r.zut.some((z) => z.name.toLowerCase().includes(q));
-  const alle = S.rezepte.filter((r) => passtFilter(r) && passtSuche(r)).map((r) => ({ r, a: R.anpassen(r, S.profil.allergien) }));
+  // Lebensphase: nur passende Kapitel zeigen, Senioren-Rezepte für Senioren zuerst
+  const KAPITEL = { welpe: ['welpe', 'snack'], erwachsen: ['alltag', 'barf', 'allergie', 'snack'], senior: ['senior', 'alltag', 'barf', 'allergie', 'snack'] };
+  const erlaubt = KAPITEL[S.profil.phase] || KAPITEL.erwachsen;
+  const passend = S.rezepte.filter((r) => erlaubt.includes(r.kat))
+    .sort((x, y) => erlaubt.indexOf(x.kat) - erlaubt.indexOf(y.kat));
+  const andere = S.rezepte.length - passend.length;
+  const zaehle = (id) => passend.filter((r) => id === 'alle' ? true : id === 'gekocht' ? r.art === 'gekocht' : id === 'barf' ? r.art === 'barf' : id === 'snack' ? r.art === 'snack' : r.kat === id).length;
+  const chips = FILTER.filter(([id]) => id === 'alle' || (zaehle(id) > 0 && zaehle(id) < passend.length));
+  if (!chips.some(([id]) => id === S.filter)) S.filter = 'alle';
+  const phaseText = { welpe: 'Welpen', erwachsen: 'erwachsene Hunde', senior: 'Senioren' }[S.profil.phase] || 'erwachsene Hunde';
+  const alle = passend.filter((r) => passtFilter(r) && passtSuche(r)).map((r) => ({ r, a: R.anpassen(r, S.profil.allergien) }));
   const gut = alle.filter((x) => x.a.geeignet);
   const aus = alle.filter((x) => !x.a.geeignet);
   const al = S.profil.allergien.map((a) => R.ALLERGIEN.find((x) => x.id === a).label).join(', ');
@@ -248,7 +258,8 @@ function seiteRezepte() {
     ${installHinweis}
     <label for="suche" class="nur-sr">Rezept suchen</label>
     <div class="suche">${I.lupe}<input id="suche" type="search" placeholder="Rezept oder Zutat suchen" value="${esc(S.suche)}" autocomplete="off"></div>
-    <div class="chips-scroll" role="group" aria-label="Filter">${FILTER.map(([id, l]) => `<button type="button" class="chip" data-aktion="filter" data-wert="${id}" aria-pressed="${S.filter === id}">${l}</button>`).join('')}</div>
+    <div class="chips-scroll" role="group" aria-label="Filter">${chips.map(([id, l]) => `<button type="button" class="chip" data-aktion="filter" data-wert="${id}" aria-pressed="${S.filter === id}">${l}</button>`).join('')}</div>
+    ${andere ? `<p class="klein leise">Sie sehen die passenden Rezepte für ${phaseText}. Die Lebensphase können Sie im Profil ändern.</p>` : ''}
     ${aus.length ? `<div class="filterinfo">${I.filter}<span>${aus.length} ${aus.length === 1 ? 'Rezept' : 'Rezepte'} mit ${esc(al)} ${aus.length === 1 ? 'ist' : 'sind'} ausgeblendet.</span>
       <button data-aktion="zeigeAus">${S.zeigeAus ? 'Verbergen' : 'Anzeigen'}</button></div>` : ''}
     <div id="trefferliste" class="liste">
