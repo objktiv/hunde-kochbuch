@@ -1,0 +1,7 @@
+Hier kommen Ihre Rezeptfotos hinein.
+Dateiname = Kurzname des Rezepts + .jpg, zum Beispiel:
+  rind-reis-moehre.jpg
+  start.jpg   (Foto auf der Startseite)
+Alle Kurznamen stehen in qr-links.csv (Spalte "Pfad", ohne /r/).
+Empfehlung: Querformat, ca. 1200 px breit, unter 300 KB.
+Fehlt ein Foto, zeigt die App den grauen Platzhalter.
