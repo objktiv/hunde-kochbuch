@@ -1,5 +1,5 @@
 // Offline-Speicher. Bei jeder neuen Version die Nummer erhöhen.
-const VERSION = 'hk-v7';
+const VERSION = 'hk-v8';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/daten.js', 'js/rechnen.js', 'js/firebase-config.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'fonts/inter-regular.woff', 'fonts/inter-medium.woff',
   'fonts/inter-semibold.woff', 'fonts/inter-bold.woff', 'fonts/inter-display-medium.woff'];
@@ -22,7 +22,9 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return; // Firestore/Anmeldung nie zwischenspeichern
   if (url.pathname.endsWith('/admin.html') || url.pathname.includes('/js/admin')) return;
   // Eigene Dateien: erst Netz (damit Änderungen sofort ankommen), offline aus dem Speicher
-  e.respondWith(fetch(req).then((r) => {
+  // Immer kurz beim Server nachfragen (Änderungen kommen sofort an), offline aus dem Speicher
+  const frisch = req.mode === 'navigate' ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(req, { cache: 'no-cache' });
+  e.respondWith(fetch(frisch).then((r) => {
     if (r.ok) { const k = r.clone(); caches.open(VERSION).then((c) => c.put(req, k)); }
     return r;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));

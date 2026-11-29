@@ -8,7 +8,7 @@ import { VIDEO_URL, KONTAKT_EMAIL } from './firebase-config.js';
 const PROFIL_LEER = { name: '', gewicht: 10, phase: 'erwachsen', aktivitaet: 'normal', kastriert: false, allergien: [], maengel: '', foto: '' };
 const S = {
   bereit: false, nutzer: null, frei: false, freiStatus: null,
-  profil: { ...PROFIL_LEER }, einkauf: { items: [], vorrat: [], plan: {} }, planWoche: 0, planOffen: false,
+  profil: { ...PROFIL_LEER }, einkauf: { items: [], vorrat: [], plan: {}, gekauft: [] }, planWoche: 0, planOffen: false, planWahl: null,
   rezepte: [], filter: 'alle', suche: '', zeigeAus: false,
   rechner: {}, installEvent: null, entwurf: null,
 };
@@ -50,7 +50,7 @@ function foto(id, text, klasse = '') {
 function toast(t) {
   document.querySelector('.toast')?.remove();
   const el = document.createElement('div');
-  el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t;
+  el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t; el.dataset.zeit = Date.now();
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 3200);
 }
@@ -318,7 +318,7 @@ function seiteRezept(id) {
         <span class="wert" aria-live="polite">${st.gewicht.toLocaleString('de-DE')} kg</span>
         <button type="button" data-aktion="rgewicht" data-id="${r.id}" data-d="1" aria-label="Gewicht erhöhen">+</button></div>`}
       <div class="feld"><span class="etikett" style="font-size:15px">Vorkochen für</span>
-        <div class="wahl drei">${[[1, '1 Tag'], [3, '3 Tage'], [5, '5 Tage']].map(([n, l]) => `<button type="button" class="chip" data-aktion="tage" data-id="${r.id}" data-wert="${n}" aria-pressed="${st.tage === n}">${l}</button>`).join('')}</div></div>
+        <div class="wahl drei">${[1, 3, 5].concat([1, 3, 5].includes(st.tage) ? [] : [st.tage]).sort((x, y) => x - y).map((n) => [n, n === 1 ? '1 Tag' : n + ' Tage']).map(([n, l]) => `<button type="button" class="chip" data-aktion="tage" data-id="${r.id}" data-wert="${n}" aria-pressed="${st.tage === n}">${l}</button>`).join('')}</div></div>
       <div class="summe"><span class="leise klein">Energie ${st.tage > 1 ? 'gesamt' : 'pro Tag'}</span><span style="font-weight:600">ca. ${R.kcalRund(kcal).toLocaleString('de-DE')} kcal</span></div>
       ${kt && st.tage > kt ? `<div class="info"><span>Hält ${kt} ${kt === 1 ? 'Tag' : 'Tage'} im Kühlschrank. Portionen für die übrigen Tage gleich nach dem Abkühlen einfrieren.</span></div>` : ''}
     </section>`;
@@ -348,12 +348,15 @@ function seiteRezept(id) {
         <h2 style="margin-bottom:8px">Zutaten</h2>
         ${zeilen}
         <button class="knopf rahmen" style="margin-top:14px" data-aktion="aufListe" data-id="${r.id}">Auf die Einkaufsliste</button>
-        ${!snack && a.geeignet ? `<button class="knopf rahmen" style="margin-top:10px" data-aktion="planOffen" aria-expanded="${S.planOffen}">In den Wochenplan</button>
-        ${S.planOffen ? `<div class="karte" style="margin-top:10px;gap:10px"><span class="klein leise">An welchen Tagen? Nochmal tippen entfernt das Rezept wieder.</span>
-          <div class="wahl">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = heute(); d.setDate(d.getDate() + i); const t = isoTag(d); const drin = S.einkauf.plan[t] === r.id; const anderes = S.einkauf.plan[t] && !drin;
-            return `<button type="button" class="chip" data-aktion="planTag" data-tag="${t}" data-id="${r.id}" aria-pressed="${drin}" title="${anderes ? 'ersetzt das geplante Rezept' : ''}">${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : TAGE_KURZ[d.getDay()] + ' ' + datumKurz(d)}${anderes ? ' •' : ''}</button>`; }).join('')}</div>
-          <span class="klein leise">• = an diesem Tag ist schon ein anderes Rezept geplant, es wird ersetzt.</span>
-          <a class="knopf leise" style="min-height:40px" href="#/plan">Zum Wochenplan</a></div>` : ''}` : ''}
+        ${!snack && a.geeignet ? (() => {
+          const geplant = planTageVon(r.id);
+          return `${geplant.length ? `<p class="klein leise" style="margin-top:10px">Im Wochenplan: ${geplant.map((t) => { const d = ausIso(t); return TAGE_KURZ[d.getDay()] + ' ' + datumKurz(d); }).join(', ')}. Die Zutaten kommen über den Wochenplan auf die Einkaufsliste.</p>` : ''}
+          <button class="knopf rahmen" style="margin-top:10px" data-aktion="planOffen" aria-expanded="${S.planOffen}">In den Wochenplan</button>
+          ${S.planOffen ? `<div class="karte" style="margin-top:10px;gap:10px">
+            <span><strong>Ab welchem Tag?</strong> Das Rezept wird für ${st.tage} ${st.tage === 1 ? 'Tag' : 'Tage'} eingetragen (wie oben bei „Vorkochen für“).</span>
+            <div class="wahl">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = heute(); d.setDate(d.getDate() + i); const t = isoTag(d);
+              return `<button type="button" class="chip" data-aktion="planAb" data-tag="${t}" data-id="${r.id}" data-n="${st.tage}">${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : TAGE_KURZ[d.getDay()] + ' ' + datumKurz(d)}</button>`; }).join('')}</div>
+            <a class="knopf leise" style="min-height:40px" href="#/plan">Zum Wochenplan</a></div>` : ''}`; })() : ''}
       </section>
       <section style="display:flex;flex-direction:column;gap:14px">
         <h2>Zubereitung</h2>
@@ -381,10 +384,32 @@ function wochentage(offset = 0) {
   return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x; });
 }
 function datumKurz(d) { return `${d.getDate()}.${d.getMonth() + 1}.`; }
+// Rezept für n Tage ab Starttag eintragen. Gibt die ersetzten Tage zurück.
+function planEintragen(start, id, n) {
+  const ersetzt = [];
+  const d = ausIso(start);
+  for (let i = 0; i < n; i++) {
+    const t = isoTag(d);
+    if (S.einkauf.plan[t] && S.einkauf.plan[t] !== id) ersetzt.push(d.getDay());
+    if (S.einkauf.plan[t] !== id) S.einkauf.gekauft = (S.einkauf.gekauft || []).filter((x) => x !== t);
+    S.einkauf.plan[t] = id;
+    d.setDate(d.getDate() + 1);
+  }
+  planSpeichern();
+  return ersetzt;
+}
+function zeitraum(start, n) {
+  const a = ausIso(start); const b = ausIso(start); b.setDate(b.getDate() + n - 1);
+  return n === 1 ? `${TAGE_LANG[a.getDay()]}, ${datumKurz(a)}` : `${TAGE_KURZ[a.getDay()]} ${datumKurz(a)} – ${TAGE_KURZ[b.getDay()]} ${datumKurz(b)}`;
+}
+function planTageVon(id) {
+  return Object.keys(S.einkauf.plan).filter((t) => S.einkauf.plan[t] === id && ausIso(t) >= heute()).sort();
+}
 function planSpeichern() {
   // alte Einträge (älter als 14 Tage) aufräumen
   const grenze = heute(); grenze.setDate(grenze.getDate() - 14);
   for (const t of Object.keys(S.einkauf.plan)) if (ausIso(t) < grenze) delete S.einkauf.plan[t];
+  S.einkauf.gekauft = (S.einkauf.gekauft || []).filter((t) => ausIso(t) >= grenze && S.einkauf.plan[t]);
   D.speichern({ einkauf: S.einkauf });
 }
 function passendeHauptmahlzeiten() {
@@ -417,7 +442,7 @@ function seitePlan() {
     const istHeute = t === h;
     return `<div class="plantag ${istHeute ? 'heute' : ''}">
       <div class="plandatum"><span class="zier">${TAGE_KURZ[d.getDay()]}</span><span>${datumKurz(d)}</span>${istHeute ? '<small>heute</small>' : ''}</div>
-      ${r ? `<a class="planrezept" href="#/rezept/${esc(r.id)}"><span class="titel">${esc(r.titel)}</span><span class="meta">ca. ${tagesKcalRezept(r)} kcal</span></a>
+      ${r ? `<a class="planrezept" href="#/rezept/${esc(r.id)}"><span class="titel">${esc(r.titel)}</span><span class="meta">ca. ${tagesKcalRezept(r)} kcal${(S.einkauf.gekauft || []).includes(t) ? ' · auf der Liste ✓' : ''}</span></a>
         <div class="planaktionen"><a class="daheim" href="#/plan/waehlen/${t}" aria-label="Rezept für ${TAGE_LANG[d.getDay()]} ändern">Ändern</a>
         <button class="daheim" data-aktion="planWeg" data-tag="${t}" aria-label="Rezept für ${TAGE_LANG[d.getDay()]} entfernen">✕</button></div>`
         : `<a class="planleer" href="#/plan/waehlen/${t}">+ Rezept wählen</a>`}
@@ -428,7 +453,7 @@ function seitePlan() {
     const r = S.rezepte.find((x) => x.id === g.id); if (!r) return '';
     const kt = R.kuehlTage(r.halt);
     const zeit = g.n === 1 ? `${TAGE_LANG[g.von.getDay()]}` : `${TAGE_KURZ[g.von.getDay()]}–${TAGE_KURZ[g.bis.getDay()]}`;
-    return `<li><strong>${esc(zeit)}:</strong> ${esc(r.titel)}${g.n > 1 ? `, einmal für ${g.n} Tage kochen` : ''}${kt && g.n > kt ? `. Hält ${kt} ${kt === 1 ? 'Tag' : 'Tage'} im Kühlschrank, den Rest gleich einfrieren` : ''}.</li>`;
+    return `<li><strong>${esc(zeit)}:</strong> <a href="#/rezept/${esc(r.id)}?tage=${g.n}">${esc(r.titel)}</a>${g.n > 1 ? `, einmal für ${g.n} Tage kochen` : ''}${kt && g.n > kt ? `. Hält ${kt} ${kt === 1 ? 'Tag' : 'Tage'} im Kühlschrank, den Rest gleich einfrieren` : ''}.</li>`;
   }).join('');
   return `${demoBand()}<main class="seite mit-nav">
     <h1>Wochenplan</h1>
@@ -439,7 +464,7 @@ function seitePlan() {
     </div>
     <div class="planliste">${zeilen}</div>
     ${geplant ? `<button class="knopf" data-aktion="planEinkauf">Woche auf die Einkaufsliste</button>
-      <div class="info"><span class="etikett">So kochen Sie</span><ul style="margin:0;padding-left:20px">${kochen}</ul></div>`
+      <div class="info"><span class="etikett">So kochen Sie</span><ul style="margin:0;padding-left:20px">${kochen}</ul><span class="klein leise">Tippen Sie auf ein Rezept, dann sehen Sie die Mengen für alle Tage zusammen.</span></div>`
       : `<div class="info"><span>Tippen Sie bei einem Tag auf <strong>„+ Rezept wählen“</strong>. Danach können Sie die Zutaten für die ganze Woche mit einem Tipp auf die Einkaufsliste setzen.</span></div>`}
     <p class="klein leise">Abwechslung bei den Fleischsorten ist gut für Ihren Hund. Wenn Sie dauerhaft selbst kochen, sprechen Sie den Plan bitte mit Ihrem Tierarzt oder Ernährungsberater ab.</p>
   </main>${nav('plan')}`;
@@ -447,6 +472,21 @@ function seitePlan() {
 
 function seitePlanWahl(t) {
   const d = ausIso(t);
+  const wahl = S.planWahl && S.planWahl.tag === t ? S.rezepte.find((x) => x.id === S.planWahl.id) : null;
+  if (wahl) {
+    const kt = R.kuehlTage(wahl.halt);
+    return `<main class="seite">
+      <div class="kopfzeile"><button class="rund" data-aktion="planWahlZurueck" aria-label="Zurück">${I.zurueck}</button>
+        <span class="leise klein">${TAGE_LANG[d.getDay()]}, ${datumKurz(d)}</span></div>
+      <h1>Für wie viele Tage kochen?</h1>
+      <p class="leise">${esc(wahl.titel)}. Sie kochen einmal und füttern davon mehrere Tage.</p>
+      <div class="liste">${[1, 2, 3, 4, 5].map((n) => {
+        const belegt = [];
+        for (let i = 0; i < n; i++) { const x = ausIso(t); x.setDate(x.getDate() + i); const id = S.einkauf.plan[isoTag(x)]; if (id && id !== wahl.id) belegt.push(TAGE_KURZ[x.getDay()]); }
+        return `<button class="karte" style="gap:4px;text-align:left;cursor:pointer;font:inherit" data-aktion="planTage" data-tag="${t}" data-id="${esc(wahl.id)}" data-n="${n}">
+          <strong>${n === 1 ? 'Nur diesen Tag' : n + ' Tage'}</strong><span class="klein leise">${zeitraum(t, n)}${kt && n > kt ? ` · ab Tag ${kt + 1} einfrieren` : ''}${belegt.length ? ` · ersetzt das Rezept am ${belegt.join(', ')}` : ''}</span></button>`; }).join('')}</div>
+    </main>`;
+  }
   const liste = passendeHauptmahlzeiten();
   const aktuell = S.einkauf.plan[t];
   return `<main class="seite">
@@ -461,8 +501,12 @@ function seitePlanWahl(t) {
 }
 
 function planWocheAufListe() {
-  const tage = wochentage(S.planWoche).map(isoTag).filter((t) => S.einkauf.plan[t]);
+  const alle = wochentage(S.planWoche).map(isoTag).filter((t) => S.einkauf.plan[t]);
+  S.einkauf.gekauft = S.einkauf.gekauft || [];
+  const tage = alle.filter((t) => !S.einkauf.gekauft.includes(t));
+  if (!tage.length) { toast('Alle geplanten Tage stehen schon auf der Einkaufsliste.'); gehe('#/einkauf'); return; }
   for (const t of tage) {
+    S.einkauf.gekauft.push(t);
     const r = S.rezepte.find((x) => x.id === S.einkauf.plan[t]); if (!r) continue;
     const a = R.anpassen(r, S.profil.allergien);
     const f = R.faktor(r, S.profil, S.profil.gewicht, 1);
@@ -475,7 +519,8 @@ function planWocheAufListe() {
     }
   }
   D.speichern({ einkauf: S.einkauf });
-  toast(`Zutaten für ${tage.length} ${tage.length === 1 ? 'Tag' : 'Tage'} stehen auf der Einkaufsliste.`);
+  const schon = alle.length - tage.length;
+  toast(`Zutaten für ${tage.length} ${tage.length === 1 ? 'Tag' : 'Tage'} stehen auf der Einkaufsliste.${schon ? ` ${schon} ${schon === 1 ? 'Tag stand' : 'Tage standen'} schon drauf.` : ''}`);
   gehe('#/einkauf');
 }
 
@@ -594,7 +639,13 @@ function render() {
   else if (h.startsWith('#/anmelden')) html = seiteStart({ nurEmail: true });
   else if (h.startsWith('#/gesendet')) html = seiteLinkGesendet();
   else if (h.startsWith('#/profil')) html = seiteProfil();
-  else if (h.startsWith('#/rezept/')) html = seiteRezept(decodeURIComponent(h.slice(9)));
+  else if (h.startsWith('#/rezept/')) {
+    const [id, q] = decodeURIComponent(h.slice(9)).split('?');
+    const n = +(new URLSearchParams(q || '').get('tage') || 0);
+    const r = S.rezepte.find((x) => x.id === id);
+    if (r && n) { const st = rechnerFuer(r); st.tage = n; st.gewicht = R.istWelpenModus(r, S.profil) ? st.gewicht : S.profil.gewicht; }
+    html = seiteRezept(id);
+  }
   else if (h.startsWith('#/einkauf')) html = seiteEinkauf();
   else if (h.startsWith('#/plan/waehlen/')) html = seitePlanWahl(h.slice(15));
   else if (h.startsWith('#/plan')) html = seitePlan();
@@ -608,7 +659,8 @@ window.addEventListener('hashchange', () => {
   const neu = location.hash.split('/')[1];
   if (neu !== 'profil') S.entwurf = null;
   S.planOffen = false;
-  document.querySelector('.toast')?.remove();
+  if (!location.hash.startsWith('#/plan/waehlen/')) S.planWahl = null;
+  const tt = document.querySelector('.toast'); if (tt && Date.now() - +tt.dataset.zeit > 800) tt.remove();
   render();
   if (letzteRoute !== location.hash) window.scrollTo(0, 0);
   letzteRoute = location.hash;
@@ -685,7 +737,7 @@ document.addEventListener('click', async (e) => {
     D.speichern({ einkauf: S.einkauf }); render();
   } else if (ak === 'listeLeeren') {
     if (!confirm('Die ganze Einkaufsliste leeren?')) return;
-    S.einkauf.items = []; D.speichern({ einkauf: S.einkauf }); render();
+    S.einkauf.items = []; S.einkauf.gekauft = []; D.speichern({ einkauf: S.einkauf }); render();
   } else if (ak === 'installieren') {
     S.installEvent.prompt();
     const r = await S.installEvent.userChoice; S.installEvent = null;
@@ -696,15 +748,19 @@ document.addEventListener('click', async (e) => {
   } else if (ak === 'planWeg') {
     delete S.einkauf.plan[el.dataset.tag]; planSpeichern(); render();
   } else if (ak === 'planSetzen') {
-    S.einkauf.plan[el.dataset.tag] = el.dataset.id; planSpeichern(); gehe('#/plan');
+    S.planWahl = { tag: el.dataset.tag, id: el.dataset.id }; render(); window.scrollTo(0, 0);
+  } else if (ak === 'planWahlZurueck') {
+    S.planWahl = null; render();
+  } else if (ak === 'planTage') {
+    const n = +el.dataset.n; planEintragen(el.dataset.tag, el.dataset.id, n); S.planWahl = null;
+    toast(`Eingetragen: ${zeitraum(el.dataset.tag, n)}`); gehe('#/plan');
+  } else if (ak === 'planAb') {
+    const n = +el.dataset.n; const ersetzt = planEintragen(el.dataset.tag, el.dataset.id, n); S.planOffen = false;
+    toast(`Im Wochenplan: ${zeitraum(el.dataset.tag, n)}${ersetzt.length ? ` (ersetzt ${ersetzt.map((x) => TAGE_KURZ[x]).join(', ')})` : ''}`); render();
   } else if (ak === 'planEinkauf') {
     planWocheAufListe();
   } else if (ak === 'planOffen') {
     S.planOffen = !S.planOffen; render();
-  } else if (ak === 'planTag') {
-    const t = el.dataset.tag, id = el.dataset.id;
-    if (S.einkauf.plan[t] === id) delete S.einkauf.plan[t]; else S.einkauf.plan[t] = id;
-    planSpeichern(); render();
   } else if (ak === 'fotoWeg') {
     p.foto = ''; render();
   } else if (ak === 'pwVergessen') {
@@ -718,7 +774,7 @@ document.addEventListener('click', async (e) => {
   } else if (ak === 'installSpaeter') {
     D.LS.set('install_spaeter', Date.now()); gehe('#/rezepte');
   } else if (ak === 'abmelden') {
-    await D.abmelden(); S.nutzer = null; S.frei = false; S.freiStatus = null; S.profil = { ...PROFIL_LEER }; S.einkauf = { items: [], vorrat: [], plan: {} };
+    await D.abmelden(); S.nutzer = null; S.frei = false; S.freiStatus = null; S.profil = { ...PROFIL_LEER }; S.einkauf = { items: [], vorrat: [], plan: {}, gekauft: [] };
     gehe('#/start');
   } else if (ak === 'kontoLoeschen') {
     if (!confirm('Alle Ihre Daten (Hundeprofil, Einkaufsliste, Konto) werden gelöscht. Ihr Buch-Code kann danach nicht mehr verwendet werden. Fortfahren?')) return;
@@ -819,7 +875,7 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.in
 // ---------------------------------------------------------------------
 function nutzerdatenUebernehmen(d) {
   if (d.profil) S.profil = { ...PROFIL_LEER, ...d.profil };
-  if (d.einkauf) S.einkauf = { items: d.einkauf.items || [], vorrat: d.einkauf.vorrat || [], plan: d.einkauf.plan || {} };
+  if (d.einkauf) S.einkauf = { items: d.einkauf.items || [], vorrat: d.einkauf.vorrat || [], plan: d.einkauf.plan || {}, gekauft: d.einkauf.gekauft || [] };
 }
 
 async function nachAnmeldung() {
