@@ -19,15 +19,15 @@ const $app = document.getElementById('app');
 // ---------------------------------------------------------------------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const I = {
-  pfote: (c = '#1A1A1A', s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/><path d="M12 11c-3 0-5.5 3.5-5.5 6 0 1.7 1.3 2.5 2.8 2.5 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.8 2.8-2.5 0-2.5-2.5-6-5.5-6z"/></svg>`,
+  pfote: (c = '#2B4C3F', s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="5.5" r="2"/><circle cx="14.5" cy="5.5" r="2"/><circle cx="18.5" cy="10" r="2"/><path d="M12 11c-3 0-5.5 3.5-5.5 6 0 1.7 1.3 2.5 2.8 2.5 1.1 0 1.8-.6 2.7-.6s1.6.6 2.7.6c1.5 0 2.8-.8 2.8-2.5 0-2.5-2.5-6-5.5-6z"/></svg>`,
   kamera: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8.5 6l1.5-2h4l1.5 2"/></svg>`,
   zurueck: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E2B24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>`,
   person: (c = 'currentColor') => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>`,
   buch: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 012-2h12v18H6a2 2 0 01-2-2z"/><path d="M8 7h6"/></svg>`,
   liste: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg>`,
   lupe: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4D5B54" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
-  filter: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>`,
-  achtung: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7A5C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>`,
+  filter: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2B4C3F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>`,
+  achtung: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8C5327" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>`,
   kalender: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>`,
   haken: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
   teilen: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Teilen-Symbol"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>`,
@@ -41,7 +41,7 @@ const hund = () => S.profil.name || 'Ihren Hund';
 const hundKurz = () => S.profil.name || 'Ihr Hund';
 
 function marke() {
-  return `<div class="marke"><span style="position:relative;display:inline-flex;width:56px;height:56px;align-items:center;justify-content:center">${I.pfote('#1A1A1A', 34)}<img src="bilder/logo.png" alt="objktiv" style="position:absolute;inset:0;background:var(--bg)" onerror="this.remove()"></span>
+  return `<div class="marke"><span style="position:relative;display:inline-flex;width:56px;height:56px;align-items:center;justify-content:center">${I.pfote('#2B4C3F', 34)}<img src="bilder/logo.png" alt="objktiv" style="position:absolute;inset:0;background:var(--bg)" onerror="this.remove()"></span>
     <span><span class="name">Hunde-Kochbuch</span><span class="zeile2">ein Buch von objktiv</span></span></div>`;
 }
 let BILDER = D.vorschaubilderAusCache();
@@ -257,14 +257,14 @@ function seiteRezepte() {
       <div class="txt"><span class="kat">${KAT[r.kat]}${r.art === 'barf' && r.kat !== 'barf' ? ' · BARF' : ''}</span>
       <span class="titel">${esc(r.titel)}</span>
       <span class="meta">${ausgeblendet ? 'Enthält ' + esc(a.gruende.join(', ')) : rezeptMeta(r, a)}</span></div></a>`;
-  const installHinweis = zeigeInstallHinweis() ? `<a class="hinweis" href="#/installieren" style="text-decoration:none;align-items:center">${I.pfote('#7A5C3A', 26)}<span><strong>Kochbuch aufs Handy holen</strong><br>Dann ist es immer mit einem Tipp da.</span></a>` : '';
+  const installHinweis = zeigeInstallHinweis() ? `<a class="hinweis" href="#/installieren" style="text-decoration:none;align-items:center">${I.pfote('#8C5327', 26)}<span><strong>Kochbuch aufs Handy holen</strong><br>Dann ist es immer mit einem Tipp da.</span></a>` : '';
   return `${demoBand()}<main class="seite mit-nav">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
       <div style="display:flex;flex-direction:column;gap:4px"><span class="zier leise" style="font-size:13px">${gruss()}</span>
       <h1>Rezepte für ${esc(hund())}</h1></div>
-      ${S.profil.foto ? `<a href="#/profil" aria-label="Profil öffnen" style="flex:none"><img src="${S.profil.foto}" alt="" style="width:64px;height:64px;object-fit:cover;display:block;border:1px solid var(--rand)"></a>` : ''}
+      ${S.profil.foto ? `<a href="#/profil" aria-label="Profil öffnen" style="flex:none"><img src="${S.profil.foto}" alt="" style="width:64px;height:64px;border-radius:999px;object-fit:cover;display:block;border:2px solid var(--weiss);box-shadow:var(--schatten)"></a>` : ''}
     </div>
-    <a class="profilzeile" href="#/profil">${I.person('#1A1A1A')}<span>${profilText()}</span><span style="color:var(--gruen);font-weight:600">Ändern</span></a>
+    <a class="profilzeile" href="#/profil">${I.person('#2B4C3F')}<span>${profilText()}</span><span style="color:var(--gruen);font-weight:600">Ändern</span></a>
     ${installHinweis}
     <label for="suche" class="nur-sr">Rezept suchen</label>
     <div class="suche">${I.lupe}<input id="suche" type="search" placeholder="Rezept oder Zutat suchen" value="${esc(S.suche)}" autocomplete="off"></div>
@@ -328,13 +328,13 @@ function seiteRezept(id) {
 
   const zeilen = a.zut.map((z) => {
     const zl = R.zeile(z, f);
-    return `<div class="zutat"><span>${esc(zl.name)}${z.ersatzFuer ? `<span class="neu">statt ${esc(z.ersatzFuer)}</span>` : ''}</span>
+    return `<div class="zutat" title="Antippen zum Abhaken"><span>${esc(zl.name)}${z.ersatzFuer ? `<span class="neu">statt ${esc(z.ersatzFuer)}</span>` : ''}</span>
       <span class="menge">${esc(zl.menge)}${zl.extra ? `<small>${esc(zl.extra)}</small>` : ''}</span></div>`;
   }).join('');
   const schritte = [...a.schritteExtra, ...r.schritte];
 
-  return `<main style="flex:1;padding-bottom:110px">
-    <div class="rezeptkopf foto" style="border-radius:0;min-height:300px">${I.kamera}<span>Ihr Foto: ${esc(r.foto)}</span>
+  return `<main style="flex:1;padding-bottom:112px">
+    <div class="rezeptkopf foto" style="border-radius:0;min-height:320px">${I.kamera}<span>Ihr Foto: ${esc(r.foto)}</span>
       <img src="${esc(bildQuelle(r.id))}" alt="" ${r.bild ? `data-gross="${esc(r.id)}"` : ''} onerror="this.remove()">
       <a class="rund zurueck" href="#/rezepte" aria-label="Zurück zur Übersicht">${I.zurueck}</a></div>
     <div class="seite rezeptinhalt">
@@ -348,9 +348,12 @@ function seiteRezept(id) {
       ${a.hinweise.length ? `<div class="hinweis">${I.achtung}<div><strong>Für ${esc(hundKurz())} angepasst:</strong><ul>${a.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div></div>` : ''}
       ${rechner}
       <section style="display:flex;flex-direction:column;gap:4px">
-        <h2 style="margin-bottom:8px">Zutaten</h2>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px">
+          <h2>Zutaten</h2>
+          <span class="klein leise">Antippen zum Abhaken</span>
+        </div>
         ${zeilen}
-        <button class="knopf rahmen" style="margin-top:14px" data-aktion="aufListe" data-id="${r.id}">Auf die Einkaufsliste</button>
+        <button class="knopf" style="margin-top:16px" data-aktion="aufListe" data-id="${r.id}">Auf die Einkaufsliste</button>
         ${!snack && a.geeignet ? (() => {
           const geplant = planTageVon(r.id);
           return `${geplant.length ? `<p class="klein leise" style="margin-top:10px">Im Wochenplan: ${geplant.map((t) => { const d = ausIso(t); return TAGE_KURZ[d.getDay()] + ' ' + datumKurz(d); }).join(', ')}. Die Zutaten kommen über den Wochenplan auf die Einkaufsliste.</p>` : ''}
@@ -381,13 +384,11 @@ const TAGE_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'F
 function isoTag(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function ausIso(t) { const [y, m, d] = t.split('-').map(Number); return new Date(y, m - 1, d); }
 function heute() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
-// 7 Tage ab heute (bzw. ab heute + n Wochen)
 function wochentage(offset = 0) {
   const d = heute(); d.setDate(d.getDate() + offset * 7);
   return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x; });
 }
 function datumKurz(d) { return `${d.getDate()}.${d.getMonth() + 1}.`; }
-// Rezept für n Tage ab Starttag eintragen. Gibt die ersetzten Tage zurück.
 function planEintragen(start, id, n) {
   const ersetzt = [];
   const d = ausIso(start);
@@ -409,7 +410,6 @@ function planTageVon(id) {
   return Object.keys(S.einkauf.plan).filter((t) => S.einkauf.plan[t] === id && ausIso(t) >= heute()).sort();
 }
 function planSpeichern() {
-  // alte Einträge (älter als 14 Tage) aufräumen
   const grenze = heute(); grenze.setDate(grenze.getDate() - 14);
   for (const t of Object.keys(S.einkauf.plan)) if (ausIso(t) < grenze) delete S.einkauf.plan[t];
   S.einkauf.gekauft = (S.einkauf.gekauft || []).filter((t) => ausIso(t) >= grenze && S.einkauf.plan[t]);
@@ -432,7 +432,6 @@ function seitePlan() {
   const h = isoTag(heute());
   const plan = S.einkauf.plan;
   const titelWoche = (S.planWoche === 0 ? 'Ab heute · ' : '') + `${datumKurz(tage[0])} – ${datumKurz(tage[6])}`;
-  // Kochgruppen: gleiche Rezepte an aufeinanderfolgenden Tagen
   const gruppen = [];
   for (const d of tage) {
     const id = plan[isoTag(d)];
@@ -497,7 +496,7 @@ function seitePlanWahl(t) {
       <span class="leise klein">${TAGE_LANG[d.getDay()]}, ${datumKurz(d)}</span></div>
     <h1>Rezept wählen</h1>
     <p class="leise">Passend für ${esc(hundKurz())}. Die Menge wird für ${esc(hundKurz())} berechnet.</p>
-    <div class="liste">${liste.map(({ r, a }) => `<button class="rezeptkarte" style="text-align:left;width:100%;cursor:pointer;font:inherit${r.id === aktuell ? ';border:2px solid var(--text)' : ''}" data-aktion="planSetzen" data-tag="${t}" data-id="${esc(r.id)}">
+    <div class="liste">${liste.map(({ r, a }) => `<button class="rezeptkarte" style="text-align:left;width:100%;cursor:pointer;font:inherit${r.id === aktuell ? ';border:2px solid var(--gruen)' : ''}" data-aktion="planSetzen" data-tag="${t}" data-id="${esc(r.id)}">
       ${foto(r.id, 'Foto')}<span class="txt"><span class="kat">${KAT[r.kat]}${r.art === 'barf' && r.kat !== 'barf' ? ' · BARF' : ''}</span>
       <span class="titel">${esc(r.titel)}</span><span class="meta">ca. ${tagesKcalRezept(r)} kcal${a.hinweise.length ? ' · angepasst' : ''}${a.warnungen.length ? ' · bitte Hinweis lesen' : ''}</span></span></button>`).join('')}</div>
   </main>`;
@@ -700,6 +699,11 @@ function aufListe(r) {
 }
 
 document.addEventListener('click', async (e) => {
+  const zutatEl = e.target.closest('.zutat');
+  if (zutatEl) {
+    zutatEl.classList.toggle('abgehakt');
+    return;
+  }
   const el = e.target.closest('[data-aktion]');
   if (!el) return;
   const ak = el.dataset.aktion;
@@ -812,7 +816,6 @@ document.addEventListener('input', (e) => {
   const t = e.target;
   if (t.id === 'suche') {
     S.suche = t.value;
-    // nur die Liste neu zeichnen, damit die Tastatur offen bleibt
     const tmp = document.createElement('div'); tmp.innerHTML = seiteRezepte();
     document.getElementById('trefferliste').replaceWith(tmp.querySelector('#trefferliste'));
     const alt = document.querySelector('.filterinfo'); const neu = tmp.querySelector('.filterinfo');
@@ -903,7 +906,6 @@ async function nachAnmeldung() {
   render();
 }
 
-// Besuche zählen (Installations-Hinweis erst ab dem 2. Besuch)
 try {
   if (!sessionStorage.getItem('hk_gezaehlt')) { sessionStorage.setItem('hk_gezaehlt', '1'); D.LS.set('besuche', D.LS.get('besuche', 0) + 1); }
 } catch {}
