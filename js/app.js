@@ -692,6 +692,34 @@ function rezeptTipp(m) {
   return `<section style="display:flex;flex-direction:column;gap:10px"><h2>Rezept-Tipp</h2>${inhalt}</section>`;
 }
 
+// Feine Linien-Symbole für den Bereich „Wo es drinsteckt“
+const svgW = (inhalt, gr = 20) => `<svg width="${gr}" height="${gr}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inhalt}</svg>`;
+const W = {
+  fleisch: svgW('<path d="M15.5 4.5c3 1.2 4.6 4.6 3.4 7.6-1.4 3.6-5.6 6.3-9.6 6.1-2.6-.1-4.8-1.8-4.8-4.4 0-2 1.3-3.3 2.9-4.1 1.5-.8 2.3-1.9 2.9-3.4.9-2 3.2-2.7 5.2-1.8z"/><circle cx="14" cy="10" r="2.2"/>'),
+  fisch: svgW('<path d="M3 12c3-4.5 8.5-6 13-3.5L21 6v12l-5-2.5C11.5 18 6 16.5 3 12z"/><circle cx="7.5" cy="11" r=".6" fill="currentColor"/>'),
+  ei: svgW('<path d="M12 3c-3.5 0-6.5 5.5-6.5 10a6.5 6.5 0 0013 0C18.5 8.5 15.5 3 12 3z"/>'),
+  getreide: svgW('<path d="M12 21V8"/><path d="M12 8c-2-1-3-3-3-5 2 .5 3 2.3 3 5zM12 8c2-1 3-3 3-5-2 .5-3 2.3-3 5z"/><path d="M12 13c-2.5-.5-4-2.3-4-4.5 2.3.3 4 2 4 4.5zM12 13c2.5-.5 4-2.3 4-4.5-2.3.3-4 2-4 4.5z"/><path d="M12 18c-2.5-.5-4-2.3-4-4.5 2.3.3 4 2 4 4.5zM12 18c2.5-.5 4-2.3 4-4.5-2.3.3-4 2-4 4.5z"/>'),
+  milch: svgW('<path d="M8 3h8M9 3v3l-2 3v12h10V9l-2-3V3"/><path d="M7 13h10"/>'),
+  pflanze: svgW('<path d="M5 19c0-8 6-13 14-14-1 8-6 14-14 14z"/><path d="M5 19l8-8"/>'),
+  knochen: svgW('<path d="M7.5 9.5l7 7M6 11a2.5 2.5 0 11-1.8-4.2A2.5 2.5 0 118.5 5l.5.5M18 13a2.5 2.5 0 111.8 4.2 2.5 2.5 0 11-4.3 1.8l-.5-.5"/>'),
+  punkt: svgW('<circle cx="12" cy="12" r="4"/>'),
+  buch: svgW('<path d="M5 4h11a2 2 0 012 2v14H7a2 2 0 01-2-2V4z"/><path d="M5 18a2 2 0 012-2h11"/><path d="M9 8h5M9 11h5"/>', 24),
+  lampe: svgW('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>', 22),
+  runter: svgW('<path d="M12 5v14M6 13l6 6 6-6"/>', 18),
+  hoch: svgW('<path d="M12 19V5M6 11l6-6 6 6"/>', 18),
+};
+function quellenSymbol(q) {
+  const t = q.toLowerCase();
+  if (/fisch|lachs|hering|sardin|seefisch|algen/.test(t)) return W.fisch;
+  if (/knochen/.test(t)) return W.knochen;
+  if (/(^|\W)ei(er|gelb)?(\W|$)|eigelb|eierschal/.test(t)) return W.ei;
+  if (/fleisch|innerei|leber|herz|milz|niere|pansen|rind|lamm|pferd|wild|geflügel|pute|huhn/.test(t)) return W.fleisch;
+  if (/getreide|hirse|hafer|reis|dinkel|weizen|quinoa|vollkorn/.test(t)) return W.getreide;
+  if (/quark|joghurt|käse|milch/.test(t)) return W.milch;
+  if (/gemüse|spinat|banane|kartoffel|obst|kürbis|möhre|samen|nüss|öl|blatt|kräuter/.test(t)) return W.pflanze;
+  return W.punkt;
+}
+
 function wissenKopf(oben, titel, rechts = '') {
   return `<div class="kopfzeile"><a class="rund" href="#/wissen" aria-label="Zurück zu Gut zu wissen">${I.zurueck}</a></div>
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px">
@@ -729,14 +757,18 @@ function seiteWissenDetail(id) {
     <p class="w-intro">${esc(m.intro)}</p>
     <div class="w-bild"><img src="bilder/mineral-${bild}.jpg" alt="" onerror="this.parentNode.remove()"></div>
     <section class="karte"><h2>Wofür braucht ${esc(hundKurz())} ${esc(m.name)}?</h2>${liste(m.wofuer)}</section>
-    <section class="karte"><h2>Wo es drinsteckt</h2>
-      <div class="w-chips">${m.quellen.map((q) => `<span>${esc(q)}</span>`).join('')}</div>
-      <p><strong>In diesem Buch:</strong> ${esc(m.buch)}</p></section>
-    <div class="w-zwei">
-      <div class="w-box wenig"><span class="etikett">Bei zu wenig</span><p>${esc(m.wenig)}</p></div>
-      <div class="w-box viel"><span class="etikett">Bei zu viel</span><p>${esc(m.viel)}</p></div>
-    </div>
-    <div class="info"><span class="etikett">Gut zu wissen</span><span>${esc(m.tipp)}</span></div>
+    <section class="w-bento">
+      <div class="w-bento-inhalt">
+        <h2>Wo es drinsteckt</h2>
+        <div class="w-chips">${m.quellen.map((q) => `<span>${quellenSymbol(q)}${esc(q)}</span>`).join('')}</div>
+        <div class="w-buch">${W.buch}<p><strong>In diesem Buch:</strong> ${esc(m.buch)}</p></div>
+        <div class="w-zwei">
+          <div class="w-box wenig"><span class="etikett">Bei zu wenig ${W.runter}</span><p>${esc(m.wenig)}</p></div>
+          <div class="w-box viel"><span class="etikett">Bei zu viel ${W.hoch}</span><p>${esc(m.viel)}</p></div>
+        </div>
+      </div>
+      <div class="w-tipp"><span class="w-lampe">${W.lampe}</span><p><strong>Gut zu wissen:</strong> ${esc(m.tipp)}</p></div>
+    </section>
     ${rezeptTipp(m)}
     <div class="w-blaettern">
       <a href="#/wissen/${nachbar(i - 1).id}">‹ ${esc(nachbar(i - 1).name)}</a>
