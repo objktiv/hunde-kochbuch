@@ -1,5 +1,5 @@
 // Offline-Speicher. Bei jeder neuen Version die Nummer erhöhen.
-const VERSION = 'hk-v19';
+const VERSION = 'hk-v20';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/daten.js', 'js/rechnen.js', 'js/wissen.js', 'js/firebase-config.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'fonts/inter-regular.woff', 'fonts/inter-medium.woff',
   'fonts/inter-semibold.woff', 'fonts/inter-bold.woff', 'fonts/inter-display-medium.woff',

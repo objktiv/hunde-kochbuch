@@ -6,7 +6,7 @@ import { VIDEO_URL, KONTAKT_EMAIL } from './firebase-config.js';
 // ---------------------------------------------------------------------
 // Zustand
 // ---------------------------------------------------------------------
-const PROFIL_LEER = { name: '', gewicht: 10, phase: 'erwachsen', aktivitaet: 'normal', kastriert: false, allergien: [], maengel: '', foto: '' };
+const PROFIL_LEER = { name: '', gewicht: 10, phase: 'erwachsen', aktivitaet: 'normal', kastriert: false, allergien: [], mangel: [], maengel: '', foto: '' };
 const S = {
   bereit: false, nutzer: null, frei: false, freiStatus: null,
   profil: { ...PROFIL_LEER }, einkauf: { items: [], vorrat: [], plan: {}, gekauft: [] }, planWoche: 0, planOffen: false, planWahl: null,
@@ -217,8 +217,11 @@ function seiteProfil() {
       <label for="zutatSuche" class="klein leise" style="margin-top:6px">Andere Zutat suchen, z. B. Pastinake oder Apfel</label>
       <div class="suche">${I.lupe}<input id="zutatSuche" type="search" placeholder="Zutat eingeben" value="${esc(S.zutatSuche)}" autocomplete="off"></div>
       <div id="zutatTreffer" class="wahl">${zutatTreffer(p)}</div></div>
-    <div class="feld"><label for="pmaengel">Bekannte Mängel oder Krankheiten (freiwillig)</label>
-      <textarea id="pmaengel" class="eingabe" data-feld="maengel" placeholder="z. B. Magnesiummangel">${esc(p.maengel)}</textarea></div>
+    <div class="feld"><span class="etikett">Hat ${esc(p.name || 'Ihr Hund')} einen bekannten Mangel?</span>
+      <span class="klein leise">Nur antippen, wenn der Tierarzt es festgestellt hat. Passende Rezepte werden dann markiert.</span>
+      <div class="wahl">${R.MANGEL.map((m) => `<button type="button" class="chip" data-aktion="mangel" data-wert="${m.id}" aria-pressed="${(p.mangel || []).includes(m.id)}">${m.label}</button>`).join('')}</div></div>
+    <div class="feld"><label for="pmaengel">Sonstige Krankheiten oder Hinweise (freiwillig)</label>
+      <textarea id="pmaengel" class="eingabe" data-feld="maengel" placeholder="z. B. Arthrose">${esc(p.maengel)}</textarea></div>
     <div class="hinweis">${I.achtung}<p>Futterzusätze bitte immer mit Ihrem Tierarzt absprechen. Die App dosiert keine Zusätze.</p></div>
     <p id="profilFehler" class="fehler" role="alert"></p>
     <button class="knopf" data-aktion="profilSpeichern">${erst ? 'Passende Rezepte zeigen' : 'Speichern'}</button>
@@ -240,6 +243,8 @@ function profilText() {
   if (p.kastriert) teile.push('kastriert');
   if (p.phase !== 'erwachsen') teile.push(p.phase === 'welpe' ? 'Welpe' : 'Senior');
   const al = p.allergien.map((a) => 'ohne ' + R.allergieLabel(a));
+  const mg = (p.mangel || []).map((id) => R.MANGEL.find((m) => m.id === id)?.label).filter(Boolean);
+  if (mg.length) teile.push('Mangel: ' + mg.join(', '));
   return esc(teile.join(' · ')) + (al.length ? ` · <strong>${esc(al.join(', '))}</strong>` : '');
 }
 
@@ -280,11 +285,15 @@ function seiteRezepte() {
   const gut = alle.filter((x) => x.a.geeignet);
   const aus = alle.filter((x) => !x.a.geeignet);
   const al = [...new Set(aus.flatMap((x) => x.a.gruende.map((g) => (/\(([^)]*)\)$/.exec(g) || [])[1]).filter(Boolean)))].join(', ');
-  const karte = ({ r, a }, ausgeblendet) => `<a class="rezeptkarte ${ausgeblendet ? 'aus' : ''}" href="#/rezept/${esc(r.id)}">
-      ${foto(r.id, 'Foto')}
+  const karte = ({ r, a }, ausgeblendet) => {
+    const reich = ausgeblendet ? [] : R.reichAn(a.zut, S.profil.mangel || []);
+    return `<a class="rezeptkarte ${ausgeblendet ? 'aus' : ''}" href="#/rezept/${esc(r.id)}">
+      ${reich.length ? '<span class="reich-ecke" aria-hidden="true">+</span>' : ''}${foto(r.id, 'Foto')}
       <div class="txt"><span class="kat">${KAT[r.kat]}${r.art === 'barf' && r.kat !== 'barf' ? ' · BARF' : ''}</span>
       <span class="titel">${esc(r.titel)}</span>
-      <span class="meta">${ausgeblendet ? 'Enthält ' + esc(a.gruende.join(', ')) : rezeptMeta(r, a)}</span></div></a>`;
+      <span class="meta">${ausgeblendet ? 'Enthält ' + esc(a.gruende.join(', ')) : rezeptMeta(r, a)}</span>
+      ${reich.length ? `<span class="reich"><i aria-hidden="true">+</i>Reich an ${esc(reich.map((m) => m.label).join(' und '))}</span>` : ''}</div></a>`;
+  };
   const installHinweis = zeigeInstallHinweis() ? `<a class="hinweis" href="#/installieren" style="text-decoration:none;align-items:center">${I.pfote('#8C5327', 26)}<span><strong>Kochbuch aufs Handy holen</strong><br>Dann ist es immer mit einem Tipp da.</span></a>` : '';
   return `${demoBand()}<main class="seite mit-nav">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
@@ -374,6 +383,11 @@ function seiteRezept(id) {
       ${!a.geeignet ? `<div class="hinweis">${I.achtung}<p><strong>Passt nicht zu ${esc(hundKurz())}:</strong> enthält ${esc(a.gruende.join(', '))}. Für diese Zutat gibt es keinen sicheren Ersatz.</p></div>` : ''}
       ${a.warnungen.length ? `<div class="hinweis">${I.achtung}<div><strong>Bitte beachten:</strong><ul>${a.warnungen.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div></div>` : ''}
       ${a.hinweise.length ? `<div class="hinweis">${I.achtung}<div><strong>Für ${esc(hundKurz())} angepasst:</strong><ul>${a.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div></div>` : ''}
+      ${R.reichAn(a.zut, S.profil.mangel || []).map((m) => {
+        const w = MINERALE.find((x) => x.id === m.id);
+        const z = m.zutaten.join(' und ');
+        return `<div class="info"><span class="etikett">Reich an ${esc(m.label)}</span><span>${esc(z)} ${m.zutaten.length > 1 ? 'liefern' : 'liefert'} viel ${esc(m.label)}. Ob ${esc(hundKurz())} zusätzlich etwas braucht und wie viel, legt Ihr Tierarzt fest.${w ? ` <a href="#/wissen/${w.id}">Mehr über ${esc(w.name)} ›</a>` : ''}</span></div>`;
+      }).join('')}
       ${rechner}
       <section style="display:flex;flex-direction:column;gap:4px">
         <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px">
@@ -397,7 +411,7 @@ function seiteRezept(id) {
         ${schritte.map((s, i) => `<div class="schritt"><span class="nr">${i + 1}</span><p>${esc(s)}</p></div>`).join('')}
       </section>
       <div class="info"><span class="etikett">Haltbarkeit</span><span>${esc(r.halt)}.${!snack ? ' Tagesration auf zwei Mahlzeiten verteilen.' : ''}</span></div>
-      ${S.profil.maengel?.trim() ? `<div class="hinweis">${I.achtung}<p>Sie haben im Profil Mängel oder Krankheiten notiert. Ob und welche Zusätze nötig sind, besprechen Sie bitte mit Ihrem Tierarzt. Die App dosiert keine Zusätze.</p></div>` : ''}
+      ${S.profil.maengel?.trim() || (S.profil.mangel || []).length ? `<div class="hinweis">${I.achtung}<p>Sie haben im Profil Mängel oder Krankheiten notiert. Ob und welche Zusätze nötig sind, besprechen Sie bitte mit Ihrem Tierarzt. Die App dosiert keine Zusätze.</p></div>` : ''}
       <p class="fuss">Kalorien sind Durchschnittswerte. Die Rezepte ersetzen keine tierärztliche Beratung.</p>
     </div>
   </main>${nav('rezepte')}`;
@@ -902,6 +916,9 @@ document.addEventListener('click', async (e) => {
       p.allergien = p.allergien.includes(v) ? p.allergien.filter((x) => x !== v) : [...p.allergien, v];
     }
     render();
+  } else if (ak === 'mangel') {
+    const v = el.dataset.wert; const m = p.mangel || [];
+    p.mangel = m.includes(v) ? m.filter((x) => x !== v) : [...m, v]; render();
   } else if (ak === 'zutatWahl') {
     const v = 'z:' + el.dataset.wert;
     if (!p.allergien.includes(v)) p.allergien = [...p.allergien, v];

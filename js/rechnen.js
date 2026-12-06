@@ -300,6 +300,36 @@ function txt(regel, z) { return typeof regel.text === 'function' ? regel.text(z)
 function round1(x) { return Math.round(x * 10) / 10; }
 
 // ---------------------------------------------------------------------
+// Bekannter Mangel: Rezepte markieren, die reich an diesem Stoff sind.
+// Ein Rezept gilt als „reich an“, wenn die passenden Zutaten zusammen
+// mindestens den Anteil "min" der Rezeptmenge ausmachen.
+// Kalzium, Phosphor, Natrium/Kalium und Kupfer fehlen bewusst: Sie stecken
+// in (fast) jedem Rezept oder gehören allein in die Hand des Tierarztes.
+// Die App dosiert nichts. Zuordnung mit dem Ernährungsberater prüfen.
+// ---------------------------------------------------------------------
+export const MANGEL = [
+  { id: 'magnesium', label: 'Magnesium', muster: /hirse|hafer|spinat|banane/i, min: 0.05 },
+  { id: 'eisen', label: 'Eisen', muster: /leber|herz|milz|rind|lamm|pferd|hirsch|(^|[^a-zäöüß])wild(?!reis)/i, min: 0.15 },
+  { id: 'zink', label: 'Zink', muster: /rind|lamm|pansen|leber/i, min: 0.15 },
+  { id: 'jod', label: 'Jod', muster: /seelachs|kabeljau|dorsch|hering|sardin|makrele|lachs(?!(ö|oe)l)|alge/i, min: 0.10 },
+  { id: 'selen', label: 'Selen', muster: /fisch|lachs(?!(ö|oe)l)|kabeljau|hering|sardin|niere|eigelb|(^|[^a-zäöüß])ei([^a-zäöüß]|$)/i, min: 0.10 },
+  { id: 'mangan', label: 'Mangan', muster: /hafer|hirse|dinkel|spinat/i, min: 0.05 },
+];
+
+// Liefert die Einträge aus MANGEL, für die das Rezept reich ist, mit den Zutaten dazu
+export function reichAn(zut = [], mangel = []) {
+  const summe = zut.reduce((s, z) => s + (z.menge || 0), 0) || 1;
+  const out = [];
+  for (const m of MANGEL) {
+    if (!mangel.includes(m.id)) continue;
+    const treffer = zut.filter((z) => m.muster.test(z.name));
+    const menge = treffer.reduce((s, z) => s + (z.menge || 0), 0);
+    if (menge / summe >= m.min) out.push({ ...m, zutaten: [...new Set(treffer.map((z) => kurz(z.name)))] });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------
 // Mengen
 // ---------------------------------------------------------------------
 export function istWelpenModus(rezept, profil) {
