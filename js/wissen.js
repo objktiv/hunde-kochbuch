@@ -12,7 +12,7 @@ export const MINERALE = [
     wenig: 'Fleisch enthält kaum Kalzium. Wer nur Fleisch füttert, riskiert weiche, brüchige Knochen und Zahnprobleme. Bei Welpen kann das Skelett sich verformen.',
     viel: 'Bei Welpen großer Rassen stört zu viel Kalzium das Knochenwachstum. Außerdem hemmt ein Überschuss die Aufnahme von Zink und anderen Spurenelementen.',
     tipp: 'Kalzium und Phosphor gehören zusammen. Im Futter sollte etwas mehr Kalzium als Phosphor stecken, ungefähr im Verhältnis 1,2 bis 1,4 zu 1.',
-    rezept: 'Rind mit Reis und Möhre',
+    rezept: 'Rind mit Reis und Möhre', alt: /eierschal|calcium|knochen/i,
   },
   {
     id: 'phosphor', name: 'Phosphor', sym: 'P', art: 'Mengenelement',
@@ -24,7 +24,7 @@ export const MINERALE = [
     wenig: 'Sehr selten. Kann bei einseitiger Fütterung ohne Fleisch auftreten und führt zu Muskelschwäche und Knochenproblemen.',
     viel: 'Viel Fleisch ohne Kalzium verschiebt das Verhältnis. Der Körper holt sich das fehlende Kalzium dann aus den Knochen. Bei Nierenerkrankungen muss Phosphor begrenzt werden.',
     tipp: 'Lassen Sie bei Fleischrezepten nie das Kalzium weg. Es gleicht den Phosphor aus dem Fleisch aus.',
-    rezept: 'Lamm mit Hirse und Kürbis',
+    rezept: 'Lamm mit Hirse und Kürbis', alt: /fleisch|rind|lamm|pute|fisch|lachs/i,
   },
   {
     id: 'magnesium', name: 'Magnesium', sym: 'Mg', art: 'Mengenelement',
@@ -36,7 +36,7 @@ export const MINERALE = [
     wenig: 'Bei gesunden Hunden mit abwechslungsreichem Futter selten. Mögliche Anzeichen sind Muskelzittern, Krämpfe, Unruhe und Schwäche.',
     viel: 'Wird über die Nieren ausgeschieden. Ein dauerhafter Überschuss kann bei manchen Hunden die Bildung bestimmter Harnsteine begünstigen.',
     tipp: 'Geben Sie Magnesium nicht auf Verdacht zusätzlich. Wenn Ihr Tierarzt einen Mangel feststellt, legt er die Menge fest.',
-    rezept: 'Bananen-Erdnuss-Kekse',
+    rezept: 'Bananen-Erdnuss-Kekse', alt: /hirse|hafer|spinat|banane/i,
   },
   {
     id: 'natrium-kalium', name: 'Natrium und Kalium', sym: 'Na K', art: 'Mengenelemente',
@@ -48,7 +48,7 @@ export const MINERALE = [
     wenig: 'Tritt vor allem bei starkem Durchfall oder Erbrechen auf. Dann drohen Schwäche und Herzrhythmusstörungen. Bitte sofort zum Tierarzt.',
     viel: 'Zu viel Salz belastet Herz und Nieren und macht durstig. Gesalzene Speisereste, Wurst und Chips gehören nicht in den Napf.',
     tipp: 'Stellen Sie immer frisches Wasser bereit. Bei Hitze und Sport verliert Ihr Hund Elektrolyte über das Hecheln.',
-    rezept: 'Pute mit Süßkartoffel und Blaubeeren',
+    rezept: 'Pute mit Süßkartoffel und Blaubeeren', alt: /kartoffel|banane/i,
   },
   {
     id: 'eisen', name: 'Eisen', sym: 'Fe', art: 'Spurenelement',
@@ -60,7 +60,7 @@ export const MINERALE = [
     wenig: 'Blutarmut mit blassem Zahnfleisch, Müdigkeit und schneller Erschöpfung. Häufige Ursache sind Blutverluste oder starker Parasitenbefall.',
     viel: 'Über das Futter kaum möglich. Gefährlich sind Eisentabletten für Menschen, die ein Hund erwischt. Dann sofort zum Tierarzt.',
     tipp: 'Eisen aus Fleisch wird viel besser aufgenommen als Eisen aus Pflanzen. Vitamin C aus Gemüse und Obst verbessert die Aufnahme zusätzlich.',
-    rezept: 'Rinderherz-Pfanne mit Haferflocken',
+    rezept: 'Rinderherz-Pfanne mit Haferflocken', alt: /leber|herz|rind|lamm|pferd|hirsch/i,
   },
   {
     id: 'zink', name: 'Zink', sym: 'Zn', art: 'Spurenelement',
@@ -72,7 +72,7 @@ export const MINERALE = [
     wenig: 'Schuppige, verkrustete Haut vor allem an Nase, Augen und Pfoten, stumpfes Fell und schlechte Wundheilung. Nordische Rassen wie Huskys sind häufiger betroffen.',
     viel: 'Ein Überschuss verdrängt Kupfer. Gefährlich sind verschluckte Metallteile mit Zink, etwa von Spielzeug oder Schrauben.',
     tipp: 'Getreide und viel Kalzium hemmen die Zinkaufnahme. Ein Mineralfutter für Selbstkocher gleicht das aus.',
-    rezept: 'Lamm-Reis-Eintopf mit Kürbis',
+    rezept: 'Lamm-Reis-Eintopf mit Kürbis', alt: /rind|lamm|leber|eigelb/i,
   },
   {
     id: 'kupfer', name: 'Kupfer', sym: 'Cu', art: 'Spurenelement',
@@ -84,7 +84,7 @@ export const MINERALE = [
     wenig: 'Helleres oder rötliches Fell bei dunklen Hunden, Blutarmut und Probleme mit Knochen und Bindegewebe.',
     viel: 'Einige Rassen speichern Kupfer in der Leber und erkranken daran, zum Beispiel Bedlington Terrier, Labrador, Dobermann und West Highland Terrier. Bei ihnen Leber nur nach Absprache mit dem Tierarzt füttern.',
     tipp: 'Mehr Leber ist nicht besser. Bleiben Sie bei den Mengen im Rezept.',
-    rezept: 'BARF leicht für Senioren',
+    rezept: 'BARF leicht für Senioren', alt: /leber/i,
   },
   {
     id: 'jod', name: 'Jod', sym: 'I', art: 'Spurenelement',
@@ -96,7 +96,7 @@ export const MINERALE = [
     wenig: 'Ein Mangel ist beim Selbstkochen häufig. Mögliche Folgen sind Müdigkeit, Gewichtszunahme, Frieren, schlechtes Fell und eine vergrößerte Schilddrüse.',
     viel: 'Zu viel Jod schadet der Schilddrüse ebenfalls. Seealgenmehl schwankt stark im Jodgehalt und gehört nur nach Berechnung in den Napf.',
     tipp: 'Planen Sie ein- bis zweimal pro Woche ein Fischrezept ein. Für die Dauerfütterung deckt ein Mineralfutter für Selbstkocher den Bedarf sicher.',
-    rezept: 'Kabeljau mit Kartoffel',
+    rezept: 'Kabeljau mit Kartoffel', alt: /seelachs|kabeljau|lachs|fisch|hering|sardine/i,
   },
   {
     id: 'selen', name: 'Selen', sym: 'Se', art: 'Spurenelement',
@@ -108,7 +108,7 @@ export const MINERALE = [
     wenig: 'Muskelschwäche, ein geschwächtes Immunsystem und Fruchtbarkeitsprobleme. Bei abwechslungsreichem Futter eher selten.',
     viel: 'Zwischen genug und zu viel liegt bei Selen nur ein kleiner Abstand. Eine Überdosis ist giftig. Selen nie auf eigene Faust ergänzen.',
     tipp: 'Abwechslung zwischen Fleisch, Fisch und Innereien ist der sicherste Weg zu genug Selen.',
-    rezept: 'Thunfisch-Taler',
+    rezept: 'Thunfisch-Taler', alt: /thunfisch|lachs|niere|\bei\b|eigelb|fisch/i,
   },
   {
     id: 'mangan', name: 'Mangan', sym: 'Mn', art: 'Spurenelement',
@@ -120,7 +120,7 @@ export const MINERALE = [
     wenig: 'Selten. Mögliche Folgen sind Wachstums- und Gelenkprobleme bei Welpen und Störungen der Fruchtbarkeit.',
     viel: 'Über das Futter kaum möglich.',
     tipp: 'Ein Grund mehr für pflanzliche Beilagen: Sie liefern Spurenelemente, die im Fleisch fehlen.',
-    rezept: 'Weiche Fischfrikadellen',
+    rezept: 'Weiche Fischfrikadellen', alt: /hafer|hirse|dinkel|spinat/i,
   },
 ];
 

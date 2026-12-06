@@ -672,12 +672,24 @@ function seiteWissen() {
   </main>${nav('wissen')}`;
 }
 
-function rezeptTipp(titel) {
+function rezeptTipp(m) {
   const n = (t) => t.toLowerCase().replace(/[^a-zäöüß]/g, '');
-  const r = S.rezepte.find((x) => n(x.titel) === n(titel)) || S.rezepte.find((x) => n(x.titel).includes(n(titel)));
-  if (!r || !R.anpassen(r, S.profil.allergien).geeignet) return '';
-  return `<section style="display:flex;flex-direction:column;gap:10px"><h2>Rezept-Tipp</h2>
-    <a class="rezeptkarte" href="#/rezept/${esc(r.id)}">${foto(r.id, 'Foto')}<div class="txt"><span class="kat">${KAT[r.kat]}</span><span class="titel">${esc(r.titel)}</span></div></a></section>`;
+  const r = S.rezepte.find((x) => n(x.titel) === n(m.rezept)) || S.rezepte.find((x) => n(x.titel).includes(n(m.rezept)));
+  const karte = (x, aus, zeile) => `<a class="rezeptkarte ${aus ? 'aus' : ''}" href="#/rezept/${esc(x.id)}">${foto(x.id, 'Foto')}<div class="txt"><span class="kat">${KAT[x.kat]}</span><span class="titel">${esc(x.titel)}</span>${zeile ? `<span class="meta">${esc(zeile)}</span>` : ''}</div></a>`;
+  const passt = (x) => R.anpassen(x, S.profil.allergien).geeignet;
+  let inhalt;
+  if (r && passt(r)) inhalt = karte(r, false, 'Rezept aus dem Buch');
+  else {
+    // Ersatz: ein anderes Rezept mit einer passenden Zutat, das der Hund verträgt
+    const phase = { welpe: ['welpe', 'snack'], senior: ['senior', 'alltag', 'barf', 'allergie', 'snack'] }[S.profil.phase] || ['alltag', 'barf', 'allergie', 'snack'];
+    const ersatz = S.rezepte.filter((x) => x !== r && phase.includes(x.kat) && x.zut.some((z) => m.alt && m.alt.test(z.name)) && passt(x))
+      .sort((x, y) => phase.indexOf(x.kat) - phase.indexOf(y.kat))[0];
+    const grund = r ? [...new Set(R.anpassen(r, S.profil.allergien).gruende.map((g) => (/\(([^)]*)\)$/.exec(g) || [, g])[1]))].join(', ') : '';
+    inhalt = (r ? `<p class="klein leise">Das Rezept aus dem Buch, „${esc(r.titel)}“, passt nicht zu ${esc(hundKurz())}${grund ? ` (enthält ${esc(grund)})` : ''}.</p>` : '')
+      + (ersatz ? `<p class="klein" style="font-weight:600">Stattdessen für ${esc(hundKurz())}:</p>${karte(ersatz, false, '')}`
+        : `<div class="hinweis">${I.achtung}<span>Wegen ${esc(hundKurz())}s Unverträglichkeiten gibt es hier leider keinen passenden Rezept-Tipp.</span></div>`);
+  }
+  return `<section style="display:flex;flex-direction:column;gap:10px"><h2>Rezept-Tipp</h2>${inhalt}</section>`;
 }
 
 function wissenKopf(oben, titel, rechts = '') {
@@ -725,7 +737,7 @@ function seiteWissenDetail(id) {
       <div class="w-box viel"><span class="etikett">Bei zu viel</span><p>${esc(m.viel)}</p></div>
     </div>
     <div class="info"><span class="etikett">Gut zu wissen</span><span>${esc(m.tipp)}</span></div>
-    ${rezeptTipp(m.rezept)}
+    ${rezeptTipp(m)}
     <div class="w-blaettern">
       <a href="#/wissen/${nachbar(i - 1).id}">‹ ${esc(nachbar(i - 1).name)}</a>
       <a href="#/wissen/${nachbar(i + 1).id}">${esc(nachbar(i + 1).name)} ›</a>
