@@ -591,3 +591,24 @@ input[type=checkbox] { accent-color: var(--gruen); }
 .w-bento .w-box.viel { background: var(--weiss); border-left-color: #B0533F; } .w-bento .w-box.viel .etikett { color: #8E2F25; }
 .w-tipp { display: flex; gap: 14px; align-items: center; background: #F1E3D0; padding: 16px 20px; font-size: 15.5px; line-height: 1.5; }
 .w-lampe { flex: none; width: 44px; height: 44px; border-radius: 999px; background: var(--gruen-dunkel); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Wissen: Küchenpraxis (Entwurf mit Gemini) */
+.k-karte { gap: 18px; }
+.k-kopf { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.k-kopf h2 { flex: 1; min-width: 180px; color: var(--gruen-dunkel); font-size: 20px; }
+.k-kachel { flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--gruen-hell); color: var(--gruen); display: inline-flex; align-items: center; justify-content: center; }
+.k-marke { background: #DCE6DF; color: var(--text); border-radius: 999px; padding: 6px 13px; font-size: 14px; }
+.k-schritte { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.k-link { align-self: flex-start; background: #DCE6DF; color: var(--gruen-dunkel); border-radius: 999px; padding: 10px 16px; text-decoration: none; font-weight: 500; font-size: 15.5px; }
+.k-hygiene { display: flex; flex-direction: column; }
+.k-hygiene .karte { position: relative; z-index: 1; }
+.k-check { list-style: none; margin: 0 -20px -20px; padding: 0; }
+.k-check li { display: flex; gap: 14px; align-items: flex-start; padding: 13px 20px; border-top: 1px solid var(--rand); line-height: 1.45; }
+.k-check li:first-child { border-top: none; padding-top: 4px; }
+.k-check svg { flex: none; color: var(--gruen-dunkel); margin-top: 1px; }
+.k-barf { background: #F1E3D0; border-left: 5px solid #C9782A; border-radius: 0 0 var(--radius-m) var(--radius-m); margin-top: -12px; padding: 26px 20px 18px; display: flex; flex-direction: column; gap: 8px; }
+.k-barf .etikett { color: #9A5416; font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.k-barf ul { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.k-barf li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
+.k-barf li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 999px; background: #C9782A; margin-top: 7px; }
+@media (min-width: 600px) { .k-schritte { grid-template-columns: 1fr 1fr; } }

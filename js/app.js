@@ -706,6 +706,9 @@ const W = {
   buch: svgW('<path d="M5 4h11a2 2 0 012 2v14H7a2 2 0 01-2-2V4z"/><path d="M5 18a2 2 0 012-2h11"/><path d="M9 8h5M9 11h5"/>', 24),
   lampe: svgW('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>', 22),
   runter: svgW('<path d="M12 5v14M6 13l6 6 6-6"/>', 18),
+  glas: svgW('<path d="M8 3h8v3H8z"/><path d="M7 6h10l1 3v10a2 2 0 01-2 2H8a2 2 0 01-2-2V9z"/><path d="M6 13h12"/><path d="M10 17.5c0-1.3.9-2.5 2-2.5s2 1.2 2 2.5"/>', 26),
+  spray: svgW('<path d="M9 9h6v12H9z"/><path d="M10 9V6h4v3"/><path d="M14 6h3l1 2"/><path d="M4 17h4v4H4z" /><path d="M3 4l1 1M6 3v1.5M3 7.5h1.5"/>', 26),
+  haken: svgW('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 22),
   hoch: svgW('<path d="M12 19V5M6 11l6-6 6 6"/>', 18),
 };
 function quellenSymbol(q) {
@@ -731,11 +734,18 @@ function seiteWissenDetail(id) {
     const k = KUECHE;
     return `<main class="seite mit-nav">${wissenKopf('Küchenpraxis', k.titel)}
       <p class="w-intro">${esc(k.intro)}</p>
-      <section class="karte"><h2>Eierschalenpulver selbst machen</h2>
-        ${k.eierschale.map((t, i) => `<div class="schritt"><span class="nr">${i + 1}</span><p>${esc(t)}</p></div>`).join('')}
-        <a href="#/wissen/kalzium">Warum Kalzium so wichtig ist ›</a></section>
-      <section class="karte"><h2>Hygiene in der Hundeküche</h2>${liste(k.hygiene)}</section>
-      <section class="karte"><h2>Zusätzlich bei BARF</h2>${liste(k.barf)}</section>
+      <section class="karte k-karte">
+        <div class="k-kopf"><span class="k-kachel">${W.glas}</span><h2>Eierschalenpulver selbst machen</h2><span class="k-marke">10 Min. · Mehrere Monate haltbar</span></div>
+        <div class="k-schritte">${k.eierschale.map((t, i) => `<div class="schritt"><span class="nr">${i + 1}</span><p>${esc(t)}</p></div>`).join('')}</div>
+        <a class="k-link" href="#/wissen/kalzium">Warum Kalzium so wichtig ist ›</a></section>
+      <section class="k-hygiene">
+        <div class="karte k-karte">
+          <div class="k-kopf"><span class="k-kachel">${W.spray}</span><h2>Hygiene in der Hundeküche</h2></div>
+          <ul class="k-check">${k.hygiene.map((t) => `<li>${W.haken}<span>${esc(t)}</span></li>`).join('')}</ul>
+        </div>
+        <div class="k-barf"><span class="etikett">Zusätzlich bei BARF</span>
+          <ul>${k.barf.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>
+      </section>
     </main>${nav('wissen')}`;
   }
   if (id === 'mineralfutter') {
