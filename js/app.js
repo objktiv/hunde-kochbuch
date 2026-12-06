@@ -1,5 +1,6 @@
 import * as D from './daten.js';
 import * as R from './rechnen.js';
+import { MINERALE, KUECHE, MINERALFUTTER } from './wissen.js';
 import { VIDEO_URL, KONTAKT_EMAIL } from './firebase-config.js';
 
 // ---------------------------------------------------------------------
@@ -30,6 +31,8 @@ const I = {
   achtung: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8C5327" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5h.01"/></svg>`,
   kalender: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>`,
   haken: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+  wissen: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg>`,
+  weiter: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
   teilen: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Teilen-Symbol"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11v9h12v-9"/></svg>`,
 };
 const KAT = { alltag: 'Alltag', barf: 'BARF', allergie: 'Allergiker', senior: 'Senioren', welpe: 'Welpen', snack: 'Leckerli' };
@@ -64,6 +67,7 @@ function nav(aktiv) {
     <a href="#/rezepte" ${aktiv === 'rezepte' ? 'aria-current="page"' : ''}>${I.buch}Rezepte</a>
     <a href="#/plan" ${aktiv === 'plan' ? 'aria-current="page"' : ''}>${I.kalender}Wochenplan</a>
     <a href="#/einkauf" ${aktiv === 'einkauf' ? 'aria-current="page"' : ''}>${I.liste}Einkauf${offen ? `<span class="zahl">${offen}</span>` : ''}</a>
+    <a href="#/wissen" ${aktiv === 'wissen' ? 'aria-current="page"' : ''}>${I.wissen}Wissen</a>
     <a href="#/profil" ${aktiv === 'profil' ? 'aria-current="page"' : ''}>${I.person()}${esc(S.profil.name || 'Mein Hund')}</a>
   </div></nav>`;
 }
@@ -638,6 +642,98 @@ function seiteHilfe() {
   </main>`;
 }
 
+// ---------------------------------------------------------------------
+// Wissen (Küchenpraxis, Mineralstoffe, Mineralfutter)
+// ---------------------------------------------------------------------
+const liste = (xs) => `<ul class="w-liste">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+const wZeile = (href, links, titel, text) => `<a class="w-zeile" href="${href}">${links}<span class="txt"><span class="titel">${esc(titel)}</span>${text ? `<span class="meta">${esc(text)}</span>` : ''}</span>${I.weiter}</a>`;
+const symbol = (m, gross) => `<span class="w-symbol${gross ? ' gross' : ''}" aria-hidden="true">${esc(m.sym)}</span>`;
+
+function seiteWissen() {
+  const menge = MINERALE.filter((m) => m.art.startsWith('Mengen'));
+  const spuren = MINERALE.filter((m) => !m.art.startsWith('Mengen'));
+  return `${demoBand()}<main class="seite mit-nav">
+    <div style="display:flex;flex-direction:column;gap:6px"><span class="zier leise" style="font-size:13px">Wissen aus dem Buch</span>
+      <h1>Gut zu wissen</h1>
+      <p class="leise">Was in den Napf gehört, warum, und worauf Sie in der Küche achten sollten.</p></div>
+    <section class="w-gruppe"><h2>Küche und Zusätze</h2>
+      ${wZeile('#/wissen/kueche', `<span class="w-symbol" aria-hidden="true">${I.pfote('#fff', 22)}</span>`, KUECHE.titel, 'Eierschalenpulver selbst machen, Hygiene, BARF')}
+      ${wZeile('#/wissen/mineralfutter', `<span class="w-symbol" aria-hidden="true">+</span>`, MINERALFUTTER.titel, 'Wann Sie es brauchen und worauf Sie achten')}
+    </section>
+    <section class="w-gruppe"><h2>Mengenelemente</h2>
+      <p class="klein leise">Braucht Ihr Hund in größeren Mengen.</p>
+      ${menge.map((m) => wZeile('#/wissen/' + m.id, symbol(m), m.name, m.kurz)).join('')}
+    </section>
+    <section class="w-gruppe"><h2>Spurenelemente</h2>
+      <p class="klein leise">Nur in winzigen Spuren nötig, trotzdem geht ohne sie nichts.</p>
+      ${spuren.map((m) => wZeile('#/wissen/' + m.id, symbol(m), m.name, m.kurz)).join('')}
+    </section>
+    <p class="fuss">Diese Seiten ersetzen keine Untersuchung beim Tierarzt.</p>
+  </main>${nav('wissen')}`;
+}
+
+function rezeptTipp(titel) {
+  const n = (t) => t.toLowerCase().replace(/[^a-zäöüß]/g, '');
+  const r = S.rezepte.find((x) => n(x.titel) === n(titel)) || S.rezepte.find((x) => n(x.titel).includes(n(titel)));
+  if (!r || !R.anpassen(r, S.profil.allergien).geeignet) return '';
+  return `<section style="display:flex;flex-direction:column;gap:10px"><h2>Rezept-Tipp</h2>
+    <a class="rezeptkarte" href="#/rezept/${esc(r.id)}">${foto(r.id, 'Foto')}<div class="txt"><span class="kat">${KAT[r.kat]}</span><span class="titel">${esc(r.titel)}</span></div></a></section>`;
+}
+
+function wissenKopf(oben, titel, rechts = '') {
+  return `<div class="kopfzeile"><a class="rund" href="#/wissen" aria-label="Zurück zu Gut zu wissen">${I.zurueck}</a></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px">
+      <div style="display:flex;flex-direction:column;gap:6px"><span class="zier" style="font-size:12px;color:var(--gruen)">${esc(oben)}</span><h1>${esc(titel)}</h1></div>${rechts}</div>`;
+}
+
+function seiteWissenDetail(id) {
+  if (id === 'kueche') {
+    const k = KUECHE;
+    return `<main class="seite mit-nav">${wissenKopf('Küchenpraxis', k.titel)}
+      <p class="w-intro">${esc(k.intro)}</p>
+      <section class="karte"><h2>Eierschalenpulver selbst machen</h2>
+        ${k.eierschale.map((t, i) => `<div class="schritt"><span class="nr">${i + 1}</span><p>${esc(t)}</p></div>`).join('')}
+        <a href="#/wissen/kalzium">Warum Kalzium so wichtig ist ›</a></section>
+      <section class="karte"><h2>Hygiene in der Hundeküche</h2>${liste(k.hygiene)}</section>
+      <section class="karte"><h2>Zusätzlich bei BARF</h2>${liste(k.barf)}</section>
+    </main>${nav('wissen')}`;
+  }
+  if (id === 'mineralfutter') {
+    const f = MINERALFUTTER;
+    return `<main class="seite mit-nav">${wissenKopf('Zusätze', f.titel)}
+      <p class="w-intro">${esc(f.intro)}</p>
+      <section class="karte"><h2>Wann Sie ein Mineralfutter brauchen</h2>${liste(f.wann)}</section>
+      <section class="karte"><h2>Worauf Sie beim Kauf achten</h2>${liste(f.kauf)}</section>
+      <section class="karte"><h2>Weniger ist mehr</h2><p>${esc(f.weniger)}</p></section>
+      <div class="info"><span class="etikett">Unser Rat</span><span>${esc(f.rat)}</span></div>
+    </main>${nav('wissen')}`;
+  }
+  const i = MINERALE.findIndex((x) => x.id === id);
+  const m = MINERALE[i];
+  if (!m) return seiteWissen();
+  const bild = m.id === 'natrium-kalium' ? 'natrium' : m.id;
+  const nachbar = (j) => MINERALE[(j + MINERALE.length) % MINERALE.length];
+  return `<main class="seite mit-nav">${wissenKopf('Mineralstoffe · ' + m.art, m.name, symbol(m, true))}
+    <p class="w-intro">${esc(m.intro)}</p>
+    <div class="w-bild"><img src="bilder/mineral-${bild}.jpg" alt="" onerror="this.parentNode.remove()"></div>
+    <section class="karte"><h2>Wofür braucht ${esc(hundKurz())} ${esc(m.name)}?</h2>${liste(m.wofuer)}</section>
+    <section class="karte"><h2>Wo es drinsteckt</h2>
+      <div class="w-chips">${m.quellen.map((q) => `<span>${esc(q)}</span>`).join('')}</div>
+      <p><strong>In diesem Buch:</strong> ${esc(m.buch)}</p></section>
+    <div class="w-zwei">
+      <div class="w-box wenig"><span class="etikett">Bei zu wenig</span><p>${esc(m.wenig)}</p></div>
+      <div class="w-box viel"><span class="etikett">Bei zu viel</span><p>${esc(m.viel)}</p></div>
+    </div>
+    <div class="info"><span class="etikett">Gut zu wissen</span><span>${esc(m.tipp)}</span></div>
+    ${rezeptTipp(m.rezept)}
+    <div class="w-blaettern">
+      <a href="#/wissen/${nachbar(i - 1).id}">‹ ${esc(nachbar(i - 1).name)}</a>
+      <a href="#/wissen/${nachbar(i + 1).id}">${esc(nachbar(i + 1).name)} ›</a>
+    </div>
+    <p class="fuss">Ersetzt keine Untersuchung beim Tierarzt.</p>
+  </main>${nav('wissen')}`;
+}
+
 const laden = (t = 'Einen Moment …') => `<div class="laden">${t}</div>`;
 
 // ---------------------------------------------------------------------
@@ -677,6 +773,8 @@ function render() {
   else if (h.startsWith('#/plan')) html = seitePlan();
   else if (h.startsWith('#/installieren')) html = seiteInstallieren();
   else if (h.startsWith('#/hilfe')) html = seiteHilfe();
+  else if (h.startsWith('#/wissen/')) html = seiteWissenDetail(h.slice(9));
+  else if (h.startsWith('#/wissen')) html = seiteWissen();
   else html = seiteRezepte();
   $app.innerHTML = html;
   const gross = $app.querySelector('img[data-gross]');
