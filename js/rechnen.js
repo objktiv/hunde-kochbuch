@@ -25,7 +25,7 @@ export const ALLERGIEN = [
 // Woran eine Zutat erkannt wird (Suche im Zutatennamen)
 const ERKENNUNG = {
   huhn: /h(ä|ae)hnchen|h(ü|ue)hn|huhn/i,
-  rind: /rind/i,
+  rind: /rind|(^|[^a-zäöüß])kalb/i,   // Kalb ist Rind
   getreide: /reis|nudel|hafer|hirse|dinkel|quinoa|weizen|gerste|roggen|grie(ß|ss)/i,
   fisch: /lachs|fisch|kabeljau|thunfisch|forelle|hering|sardin/i,
   ei: /(^|[^a-zäöüß])ei([^a-zäöüß]|$)|eigelb|eiwei(ß|ss)|eierschal/i,
@@ -64,11 +64,32 @@ export const ERSATZ = [
   { allergie: 'huhn', wenn: (z) => /h(ü|ue)hnerh(ä|ae)ls/i.test(z.name), aktion: 'tauschen', quelle: 'Rezept',
     neu: [{ name: 'Lammbrustbein', faktor: 1, kcal100: 250, behalteZusatz: true }],
     text: 'Hühnerhälse ersetzt durch Lammbrustbein' },
-  { allergie: 'rind', wenn: (z) => /rinderbl(ä|ae)ttermagen/i.test(z.name), aktion: 'tauschen', quelle: 'Rezept',
-    neu: [{ name: 'Lammpansen', faktor: 1, kcal100: 100 }], text: 'Blättermagen ersetzt durch Lammpansen' },
+  // Rinderblättermagen hat bewusst KEINE Ersatzregel mehr (früher Lammpansen):
+  // Rind und Lamm reagieren häufig gemeinsam. Das Rezept wird bei Rindallergie ausgeblendet.
   { allergie: 'rind', wenn: (z) => /leberwurst/i.test(z.name), aktion: 'hinweis', quelle: 'Rezept',
-    text: 'Leberwurst ohne Rindfleisch kaufen (Zutatenliste prüfen)' },
+    text: 'Leberwurst ohne Rindfleisch kaufen (Zutatenliste prüfen). Auch Leberwurst vom Schwein kann bei Rindallergie Beschwerden auslösen.' },
 ];
+
+// ---------------------------------------------------------------------
+// Verwandte Tierarten (mögliche Kreuzreaktionen)
+// Diese Zutaten werden NICHT getauscht und das Rezept wird NICHT ausgeblendet.
+// Der Hund bekommt aber einen deutlichen Hinweis, das mit der Tierarztpraxis
+// abzuklären. Geprüft wird nach allen Ersatzregeln, also auch Ersatz-Zutaten.
+// Grundlage: Studie zu Kreuzreaktionen bei Hunden (Rind–Lamm, Geflügel
+// untereinander, Schwein–Wiederkäuer). Mit dem Ernährungsberater bestätigen.
+// ---------------------------------------------------------------------
+const VOR = '(^|[^a-zäöüß])';   // Wortanfang (auch in Wörtern wie "Putenbrust")
+export const VERWANDT = {
+  huhn: {
+    muster: new RegExp(VOR + '(pute|puten|truthahn|ente|enten|gans|gänse|wachtel|perlhuhn|geflügel)', 'i'),
+    gruppe: 'anderes Geflügel',
+  },
+  rind: {
+    muster: new RegExp(VOR + '(lamm|schaf(?!garbe)|ziege|zicklein|wild(?!reis|lachs|kräuter|kraeuter)|hirsch|reh(?=[^a-zäöüß]|$|fleisch|herz|keule|leber|gulasch|rücken|hack|niere|pansen)|büffel|bison|schwein)', 'i'),
+    gruppe: 'Lamm, Ziege, Wild oder Schwein',
+  },
+};
+const VERWANDT_NAME = { huhn: 'Huhn', rind: 'Rind' };
 
 function kurz(name) { return name.split(/[,(]/)[0].trim(); }
 function anteil(z, r) {
@@ -77,9 +98,9 @@ function anteil(z, r) {
 }
 
 // Rezept für einen Hund anpassen.
-// Ergebnis: { geeignet, gruende[], hinweise[], schritteExtra[], zut[] }
+// Ergebnis: { geeignet, gruende[], hinweise[], warnungen[], schritteExtra[], zut[] }
 export function anpassen(rezept, allergien = []) {
-  const res = { geeignet: true, gruende: [], hinweise: [], schritteExtra: [], zut: [] };
+  const res = { geeignet: true, gruende: [], hinweise: [], warnungen: [], schritteExtra: [], zut: [] };
   for (const z of rezept.zut) {
     const treffer = allergeneVon(z.name).filter((a) => allergien.includes(a));
     // Hinweis-Regeln gelten auch ohne Treffer in der Erkennung
@@ -121,7 +142,21 @@ export function anpassen(rezept, allergien = []) {
   }
   res.zut = zus;
   res.hinweise = [...new Set(res.hinweise)];
+  res.warnungen = verwandteWarnungen(res.zut, allergien);
   return res;
+}
+
+// Hinweise auf verwandte Tierarten (siehe VERWANDT)
+export function verwandteWarnungen(zutaten, allergien = []) {
+  const out = [];
+  for (const a of allergien) {
+    const v = VERWANDT[a];
+    if (!v) continue;
+    const namen = [...new Set(zutaten.filter((z) => v.muster.test(z.name)).map((z) => kurz(z.name)))];
+    if (!namen.length) continue;
+    out.push(`Enthält ${namen.join(', ')}. Hunde mit ${VERWANDT_NAME[a]}-Allergie reagieren manchmal auch auf ${v.gruppe}. Bitte vorher mit Ihrer Tierarztpraxis abklären.`);
+  }
+  return out;
 }
 function txt(regel, z) { return typeof regel.text === 'function' ? regel.text(z) : regel.text; }
 function round1(x) { return Math.round(x * 10) / 10; }

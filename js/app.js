@@ -228,7 +228,7 @@ function rezeptMeta(r, a) {
   const f = R.faktor(r, S.profil, S.profil.gewicht, 1);
   const k = R.kcalRund(R.kcalSumme(a.zut, f));
   const welpe = R.istWelpenModus(r, S.profil);
-  return `ca. ${k} kcal ${welpe ? 'pro Tag (Beispiel)' : 'pro Tag für ' + esc(hundKurz())}${a.hinweise.length ? ' · angepasst' : ''}`;
+  return `ca. ${k} kcal ${welpe ? 'pro Tag (Beispiel)' : 'pro Tag für ' + esc(hundKurz())}${a.hinweise.length ? ' · angepasst' : ''}${a.warnungen.length ? ' · bitte Hinweis lesen' : ''}`;
 }
 
 function seiteRezepte() {
@@ -344,6 +344,7 @@ function seiteRezept(id) {
         <p class="leise">${esc(r.intro)}</p>
       </div>
       ${!a.geeignet ? `<div class="hinweis">${I.achtung}<p><strong>Passt nicht zu ${esc(hundKurz())}:</strong> enthält ${esc(a.gruende.join(', '))}. Für diese Zutat gibt es keinen sicheren Ersatz.</p></div>` : ''}
+      ${a.warnungen.length ? `<div class="hinweis">${I.achtung}<div><strong>Bitte beachten:</strong><ul>${a.warnungen.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div></div>` : ''}
       ${a.hinweise.length ? `<div class="hinweis">${I.achtung}<div><strong>Für ${esc(hundKurz())} angepasst:</strong><ul>${a.hinweise.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></div></div>` : ''}
       ${rechner}
       <section style="display:flex;flex-direction:column;gap:4px">
@@ -498,7 +499,7 @@ function seitePlanWahl(t) {
     <p class="leise">Passend für ${esc(hundKurz())}. Die Menge wird für ${esc(hundKurz())} berechnet.</p>
     <div class="liste">${liste.map(({ r, a }) => `<button class="rezeptkarte" style="text-align:left;width:100%;cursor:pointer;font:inherit${r.id === aktuell ? ';border:2px solid var(--text)' : ''}" data-aktion="planSetzen" data-tag="${t}" data-id="${esc(r.id)}">
       ${foto(r.id, 'Foto')}<span class="txt"><span class="kat">${KAT[r.kat]}${r.art === 'barf' && r.kat !== 'barf' ? ' · BARF' : ''}</span>
-      <span class="titel">${esc(r.titel)}</span><span class="meta">ca. ${tagesKcalRezept(r)} kcal${a.hinweise.length ? ' · angepasst' : ''}</span></span></button>`).join('')}</div>
+      <span class="titel">${esc(r.titel)}</span><span class="meta">ca. ${tagesKcalRezept(r)} kcal${a.hinweise.length ? ' · angepasst' : ''}${a.warnungen.length ? ' · bitte Hinweis lesen' : ''}</span></span></button>`).join('')}</div>
   </main>`;
 }
 
