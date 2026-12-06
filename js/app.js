@@ -159,7 +159,11 @@ function seiteFreischaltFehler() {
 }
 
 function allergieKnoepfe(p, gruppe) {
-  return R.ALLERGIEN.filter((a) => a.gruppe === gruppe).map((a) => `<button type="button" class="chip" data-aktion="allergie" data-wert="${a.id}" aria-pressed="${p.allergien.includes(a.id)}">${a.label}</button>`).join('');
+  const alleFische = p.allergien.includes('fisch');
+  return R.ALLERGIEN.filter((a) => a.gruppe === gruppe).map((a) => {
+    const an = p.allergien.includes(a.id) || (a.gruppe === 'fisch' && alleFische);
+    return `<button type="button" class="chip" data-aktion="allergie" data-wert="${a.id}" aria-pressed="${an}">${a.knopf || a.label}</button>`;
+  }).join('');
 }
 function zutatTreffer(p) {
   const q = S.zutatSuche.trim().toLowerCase();
@@ -198,9 +202,12 @@ function seiteProfil() {
       <div class="wahl drei">${w('aktivitaet', 'ruhig', 'Ruhig')}${w('aktivitaet', 'normal', 'Normal')}${w('aktivitaet', 'aktiv', 'Aktiv')}</div></div>
     <div class="feld"><span class="etikett">Kastriert?</span>
       <div class="wahl zwei">${w('kastriert', true, 'Ja')}${w('kastriert', false, 'Nein')}</div></div>
-    <div class="feld"><span class="etikett">Welches Fleisch oder welchen Fisch verträgt ${esc(p.name || 'Ihr Hund')} nicht?</span>
+    <div class="feld"><span class="etikett">Welches Fleisch verträgt ${esc(p.name || 'Ihr Hund')} nicht?</span>
       <span class="klein leise">Bitte alles antippen, was nicht passt. Nichts antippen, wenn alles vertragen wird.</span>
       <div class="wahl">${allergieKnoepfe(p, 'fleisch')}</div></div>
+    <div class="feld"><span class="etikett">Welchen Fisch verträgt ${esc(p.name || 'Ihr Hund')} nicht?</span>
+      <span class="klein leise">Viele Hunde vertragen gar keinen Fisch. Dann einfach „Alle Fischsorten“ antippen.</span>
+      <div class="wahl">${allergieKnoepfe(p, 'fisch')}</div></div>
     <div class="feld"><span class="etikett">Weitere Zutaten, die nicht vertragen werden</span>
       <div class="wahl">${allergieKnoepfe(p, 'weitere')}${p.allergien.filter(R.istFrei).map((a) => `<button type="button" class="chip" data-aktion="allergie" data-wert="${esc(a)}" aria-pressed="true" aria-label="${esc(R.allergieLabel(a))} entfernen">${esc(R.allergieLabel(a))} ✕</button>`).join('')}</div>
       <label for="zutatSuche" class="klein leise" style="margin-top:6px">Andere Zutat suchen, z. B. Pastinake oder Apfel</label>
@@ -730,7 +737,19 @@ document.addEventListener('click', async (e) => {
     p[el.dataset.feld] = v; render();
   } else if (ak === 'allergie') {
     const v = el.dataset.wert;
-    p.allergien = p.allergien.includes(v) ? p.allergien.filter((x) => x !== v) : [...p.allergien, v]; render();
+    const fische = R.ALLERGIEN.filter((a) => a.gruppe === 'fisch' && a.id !== 'fisch').map((a) => a.id);
+    if (v === 'fisch') {
+      // „Alle Fischsorten“ an: einzelne Sorten sind damit abgedeckt. Aus: alle Fisch-Auswahlen weg.
+      const an = p.allergien.includes('fisch');
+      p.allergien = p.allergien.filter((x) => x !== 'fisch' && !fische.includes(x));
+      if (!an) p.allergien.push('fisch');
+    } else if (fische.includes(v) && p.allergien.includes('fisch')) {
+      // Bei „Alle Fischsorten“ eine Sorte abwählen: alle anderen Sorten bleiben ausgewählt
+      p.allergien = [...p.allergien.filter((x) => x !== 'fisch'), ...fische.filter((x) => x !== v)];
+    } else {
+      p.allergien = p.allergien.includes(v) ? p.allergien.filter((x) => x !== v) : [...p.allergien, v];
+    }
+    render();
   } else if (ak === 'zutatWahl') {
     const v = 'z:' + el.dataset.wert;
     if (!p.allergien.includes(v)) p.allergien = [...p.allergien, v];

@@ -14,6 +14,7 @@ export const REGELN = {
 };
 
 // Allergien zum Antippen. gruppe 'fleisch' = Abschnitt „Fleisch und Fisch“,
+// gruppe 'fisch' = Abschnitt „Fisch“ ('fisch' = alle Sorten),
 // gruppe 'weitere' = Abschnitt „Weitere Zutaten“. Dazu kommen frei gewählte
 // Zutaten aus der Suche (id beginnt mit "z:", z. B. "z:Pastinake").
 export const ALLERGIEN = [
@@ -28,8 +29,15 @@ export const ALLERGIEN = [
   { id: 'wild', label: 'Wild (Hirsch, Reh)', gruppe: 'fleisch' },
   { id: 'kaenguru', label: 'Känguru', gruppe: 'fleisch' },
   { id: 'schwein', label: 'Schwein', gruppe: 'fleisch' },
-  { id: 'fisch', label: 'Fisch', gruppe: 'fleisch' },
   { id: 'insekten', label: 'Insekten', gruppe: 'fleisch' },
+  { id: 'fisch', label: 'Fisch', knopf: 'Alle Fischsorten', gruppe: 'fisch' },
+  { id: 'lachs', label: 'Lachs', gruppe: 'fisch' },
+  { id: 'kabeljau', label: 'Kabeljau', gruppe: 'fisch' },
+  { id: 'seelachs', label: 'Seelachs', gruppe: 'fisch' },
+  { id: 'forelle', label: 'Forelle', gruppe: 'fisch' },
+  { id: 'hering', label: 'Hering', gruppe: 'fisch' },
+  { id: 'sardine', label: 'Sardine', gruppe: 'fisch' },
+  { id: 'thunfisch', label: 'Thunfisch', gruppe: 'fisch' },
   { id: 'ei', label: 'Ei', gruppe: 'weitere' },
   { id: 'milch', label: 'Milchprodukte', gruppe: 'weitere' },
   { id: 'getreide', label: 'Getreide', gruppe: 'weitere' },
@@ -51,7 +59,14 @@ const ERKENNUNG = {
   wild: wort('wild(?!reis|lachs|kr(ä|ae)uter)|hirsch|reh(?=[^a-zäöüß]|$|fleisch|herz|keule|leber|gulasch|rücken|hack|niere|pansen)'),
   kaenguru: /k(ä|ae)nguru/i,
   schwein: /schwein/i,
-  fisch: /lachs|fisch|kabeljau|thunfisch|forelle|hering|sardin|seelachs|dorsch|makrele/i,
+  fisch: /lachs|fisch|kabeljau|thunfisch|forelle|hering|sardin|seelachs|dorsch|makrele|k(ö|oe)hler|scholle|rotbarsch/i,
+  lachs: /(^|[^a-zäöüß]|wild)lachs/i,   // nicht Seelachs (andere Fischart)
+  kabeljau: /kabeljau|dorsch/i,
+  seelachs: /seelachs|k(ö|oe)hler/i,
+  forelle: /forelle/i,
+  hering: /hering/i,
+  sardine: /sardin/i,
+  thunfisch: /thunfisch/i,
   insekten: /insekt|mehlwurm|grille|soldatenfliege/i,
   getreide: /reis|nudel|hafer|hirse|dinkel|quinoa|weizen|gerste|roggen|grie(ß|ss)/i,
   ei: /(^|[^a-zäöüß])ei([^a-zäöüß]|$)|eigelb|eiwei(ß|ss)|eierschal/i,
@@ -99,6 +114,7 @@ export function zutatenListe(rezepte = []) {
 // ---------------------------------------------------------------------
 // Ersatzregeln. Reihenfolge zählt: die erste passende Regel gilt.
 // aktion: 'tauschen' | 'weglassen' | 'hinweis'
+// allergie: eine id oder eine Liste von ids
 // Passt keine Regel, wird das Rezept für diesen Hund ausgeblendet.
 // quelle: 'Tabelle' = Übergabe-Tabelle, 'Rezept' = Hinweis im Rezept,
 //         'Vorschlag' = noch mit Berater/Nachkochen prüfen
@@ -114,7 +130,7 @@ export const ERSATZ = [
     schritt: 'Leinsamen-Ei: geschrotete Leinsamen mit dem Wasser verrühren und 10 Minuten quellen lassen. Wie ein Ei verwenden.' },
   { allergie: 'ei', wenn: (z) => /^ei(gelb)?\b/i.test(z.name), aktion: 'weglassen', quelle: 'Vorschlag',
     text: 'Ei weggelassen' },
-  { allergie: 'fisch', wenn: (z) => /lachs(ö|oe)l/i.test(z.name), aktion: 'tauschen', quelle: 'Tabelle',
+  { allergie: ['fisch', 'lachs'], wenn: (z) => /lachs(ö|oe)l/i.test(z.name), aktion: 'tauschen', quelle: 'Tabelle',
     neu: [{ name: 'Leinöl', faktor: 1, kcal100: 900 }], text: 'Lachsöl ersetzt durch Leinöl' },
   { allergie: 'getreide', wenn: (z, r) => /dinkel|hafer/i.test(z.name) && r.gebacken, aktion: 'tauschen', quelle: 'Tabelle',
     neu: [{ name: 'Buchweizenmehl', faktor: 1, kcal100: 340 }],
@@ -149,6 +165,11 @@ export const VERWANDT = {
   },
 };
 const VERWANDT_NAME = { huhn: 'Huhn', rind: 'Rind' };
+// Einzelne Fischsorte: Hinweis bei anderen Fischen (Fische haben sehr ähnliche Eiweiße)
+for (const f of ['lachs', 'kabeljau', 'seelachs', 'forelle', 'hering', 'sardine', 'thunfisch']) {
+  VERWANDT[f] = { muster: ERKENNUNG.fisch, gruppe: 'andere Fischsorten' };
+  VERWANDT_NAME[f] = ALLERGIEN.find((x) => x.id === f).label;
+}
 
 function kurz(name) { return name.split(/[,(]/)[0].trim(); }
 function anteil(z, r) {
@@ -207,7 +228,7 @@ export function anpassen(rezept, allergien = []) {
   for (const z of rezept.zut) {
     const treffer = trefferVon(z.name, allergien);
     // Hinweis-Regeln gelten auch ohne Treffer in der Erkennung
-    const hinweis = ERSATZ.find((e) => e.aktion === 'hinweis' && allergien.includes(e.allergie) && e.wenn(z, rezept));
+    const hinweis = ERSATZ.find((e) => e.aktion === 'hinweis' && [].concat(e.allergie).some((x) => allergien.includes(x)) && e.wenn(z, rezept));
     if (hinweis) res.hinweise.push(txt(hinweis, z));
     if (!treffer.length) { res.zut.push({ ...z }); continue; }
 
@@ -216,7 +237,7 @@ export function anpassen(rezept, allergien = []) {
       const neu = [];
       for (const teil of ersetzt) {
         if (!trefferVon(teil.name, [a]).length) { neu.push(teil); continue; }
-        const regel = ERSATZ.find((e) => e.allergie === a && e.aktion !== 'hinweis' && e.wenn(teil, rezept));
+        const regel = ERSATZ.find((e) => [].concat(e.allergie).includes(a) && e.aktion !== 'hinweis' && e.wenn(teil, rezept));
         if (regel) {
           res.hinweise.push(txt(regel, teil));
           if (regel.schritt) res.schritteExtra.push(regel.schritt);
