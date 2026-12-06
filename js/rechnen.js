@@ -13,27 +13,87 @@ export const REGELN = {
   leckerliAnteil: 0.10,      // Leckerlis höchstens 10 % der Tagesenergie
 };
 
+// Allergien zum Antippen. gruppe 'fleisch' = Abschnitt „Fleisch und Fisch“,
+// gruppe 'weitere' = Abschnitt „Weitere Zutaten“. Dazu kommen frei gewählte
+// Zutaten aus der Suche (id beginnt mit "z:", z. B. "z:Pastinake").
 export const ALLERGIEN = [
-  { id: 'huhn', label: 'Huhn' },
-  { id: 'rind', label: 'Rind' },
-  { id: 'getreide', label: 'Getreide' },
-  { id: 'fisch', label: 'Fisch' },
-  { id: 'ei', label: 'Ei' },
-  { id: 'milch', label: 'Milch' },
+  { id: 'huhn', label: 'Huhn', gruppe: 'fleisch' },
+  { id: 'pute', label: 'Pute', gruppe: 'fleisch' },
+  { id: 'ente', label: 'Ente', gruppe: 'fleisch' },
+  { id: 'rind', label: 'Rind', gruppe: 'fleisch' },
+  { id: 'lamm', label: 'Lamm / Schaf', gruppe: 'fleisch' },
+  { id: 'ziege', label: 'Ziege', gruppe: 'fleisch' },
+  { id: 'pferd', label: 'Pferd', gruppe: 'fleisch' },
+  { id: 'kaninchen', label: 'Kaninchen', gruppe: 'fleisch' },
+  { id: 'wild', label: 'Wild (Hirsch, Reh)', gruppe: 'fleisch' },
+  { id: 'kaenguru', label: 'Känguru', gruppe: 'fleisch' },
+  { id: 'schwein', label: 'Schwein', gruppe: 'fleisch' },
+  { id: 'fisch', label: 'Fisch', gruppe: 'fleisch' },
+  { id: 'insekten', label: 'Insekten', gruppe: 'fleisch' },
+  { id: 'ei', label: 'Ei', gruppe: 'weitere' },
+  { id: 'milch', label: 'Milchprodukte', gruppe: 'weitere' },
+  { id: 'getreide', label: 'Getreide', gruppe: 'weitere' },
 ];
+
+const VOR = '(^|[^a-zäöüß])';   // Wortanfang (auch in Wörtern wie "Putenbrust")
+const wort = (muster) => new RegExp(VOR + '(' + muster + ')', 'i');
 
 // Woran eine Zutat erkannt wird (Suche im Zutatennamen)
 const ERKENNUNG = {
   huhn: /h(ä|ae)hnchen|h(ü|ue)hn|huhn/i,
+  pute: wort('pute|truthahn'),
+  ente: wort('ente(?!n?rich)|enten'),
   rind: /rind|(^|[^a-zäöüß])kalb/i,   // Kalb ist Rind
+  lamm: wort('lamm|schaf(?!garbe)|hammel'),
+  ziege: wort('ziege|zicklein'),
+  pferd: /pferd/i,
+  kaninchen: wort('kaninchen|hase(?!l)'),
+  wild: wort('wild(?!reis|lachs|kr(ä|ae)uter)|hirsch|reh(?=[^a-zäöüß]|$|fleisch|herz|keule|leber|gulasch|rücken|hack|niere|pansen)'),
+  kaenguru: /k(ä|ae)nguru/i,
+  schwein: /schwein/i,
+  fisch: /lachs|fisch|kabeljau|thunfisch|forelle|hering|sardin|seelachs|dorsch|makrele/i,
+  insekten: /insekt|mehlwurm|grille|soldatenfliege/i,
   getreide: /reis|nudel|hafer|hirse|dinkel|quinoa|weizen|gerste|roggen|grie(ß|ss)/i,
-  fisch: /lachs|fisch|kabeljau|thunfisch|forelle|hering|sardin/i,
   ei: /(^|[^a-zäöüß])ei([^a-zäöüß]|$)|eigelb|eiwei(ß|ss)|eierschal/i,
   milch: /quark|joghurt|k(ä|ae)se|milch|sahne|butter/i,
 };
 
+// Nur die festen Allergien (für Dashboard und Kennzeichnung)
 export function allergeneVon(name) {
   return Object.keys(ERKENNUNG).filter((a) => ERKENNUNG[a].test(name));
+}
+
+// Frei gewählte Zutat ("z:Pastinake") erkennen
+const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Mehrzahl abschneiden, damit „Kartoffeln“ auch „Kartoffel“ findet
+function freiMuster(id) {
+  let t = id.slice(2).trim();
+  if (t.length > 4) t = t.replace(/(n|s)$/i, '');
+  return wort(escRe(t));
+}
+export function istFrei(id) { return typeof id === 'string' && id.startsWith('z:'); }
+
+// Alle Allergien des Hundes, die in dieser Zutat stecken (feste und frei gewählte)
+export function trefferVon(name, allergien = []) {
+  return allergien.filter((a) => istFrei(a) ? freiMuster(a).test(name) : ERKENNUNG[a]?.test(name));
+}
+
+export function allergieLabel(id) {
+  if (istFrei(id)) return id.slice(2);
+  return ALLERGIEN.find((x) => x.id === id)?.label || id;
+}
+
+// Liste aller Zutaten aus den Rezepten für die Suche „Weitere Zutaten“.
+// Fleisch, Fisch, Ei, Milch, Getreide und Wasser fehlen hier, die gibt es als Knöpfe.
+export function zutatenListe(rezepte = []) {
+  const namen = new Map();
+  for (const r of rezepte) for (const z of r.zut || []) {
+    const n = kurz(z.name || '');
+    if (!n || /^wasser$/i.test(n) || allergeneVon(n).length) continue;
+    const key = n.toLowerCase();
+    if (!namen.has(key)) namen.set(key, n);
+  }
+  return [...namen.values()].sort((a, b) => a.localeCompare(b, 'de'));
 }
 
 // ---------------------------------------------------------------------
@@ -78,7 +138,6 @@ export const ERSATZ = [
 // Grundlage: Studie zu Kreuzreaktionen bei Hunden (Rind–Lamm, Geflügel
 // untereinander, Schwein–Wiederkäuer). Mit dem Ernährungsberater bestätigen.
 // ---------------------------------------------------------------------
-const VOR = '(^|[^a-zäöüß])';   // Wortanfang (auch in Wörtern wie "Putenbrust")
 export const VERWANDT = {
   huhn: {
     muster: new RegExp(VOR + '(pute|puten|truthahn|ente|enten|gans|gänse|wachtel|perlhuhn|geflügel)', 'i'),
@@ -97,12 +156,56 @@ function anteil(z, r) {
   return summe ? z.menge / summe : 0;
 }
 
+// ---------------------------------------------------------------------
+// Tausch für Obst, Gemüse und Öle (gilt für alle Allergien, vor allem für
+// frei gewählte Zutaten). Die erste Alternative, die der Hund verträgt, wird
+// genommen. kcal100 = Durchschnittswert. Mit dem Ernährungsberater bestätigen.
+// ---------------------------------------------------------------------
+export const TAUSCH = [
+  { muster: /pastinak/i, neu: [['Möhre', 36], ['Kürbis', 26]] },
+  { muster: /m(ö|oe)hre|karotte/i, neu: [['Pastinake', 60], ['Kürbis', 26]] },
+  { muster: /k(ü|ue)rbis/i, neu: [['Möhre', 36], ['Zucchini', 20]] },
+  { muster: /zucchini/i, neu: [['Kürbis', 26], ['Möhre', 36]] },
+  { muster: /s(ü|ue)(ß|ss)kartoffel/i, neu: [['Kartoffel', 70], ['Kürbis', 26]] },
+  { muster: /kartoffel/i, neu: [['Süßkartoffel', 86], ['Pastinake', 60]] },
+  { muster: /topinambur/i, neu: [['Pastinake', 60], ['Kartoffel', 70]] },
+  { muster: /fenchel|brokkoli|blumenkohl|spinat|mangold/i, neu: [['Zucchini', 20], ['Möhre', 36]] },
+  { muster: /rote bete/i, neu: [['Möhre', 36], ['Kürbis', 26]] },
+  { muster: /apfel(?!mus|essig)/i, neu: [['Birne', 55]] },
+  { muster: /birne/i, neu: [['Apfel', 52]] },
+  { muster: /blaubeer|heidelbeer/i, neu: [['Himbeeren', 43]] },
+  { muster: /himbeer/i, neu: [['Blaubeeren', 57]] },
+  { muster: /leinöl|leinoel/i, neu: [['Hanföl', 900]] },
+  { muster: /hanföl|hanfoel|rapsöl|rapsoel/i, neu: [['Leinöl', 900]] },
+];
+
+function tauschVorschlag(z, allergien) {
+  const t = TAUSCH.find((x) => x.muster.test(z.name));
+  if (!t) return null;
+  for (const [name, kcal100] of t.neu) {
+    if (trefferVon(name, allergien).length) continue;
+    const rest = z.name.includes(',') ? z.name.slice(z.name.indexOf(',')) : '';
+    return { name: name + rest, menge: z.menge, kcal100, einheit: z.einheit, ersatzFuer: kurz(z.name) };
+  }
+  return null;
+}
+// Kleine Beigaben (höchstens 10 % der Menge) dürfen wegfallen, wenn sie
+// Obst, Gemüse, Kräuter oder Öl sind. Alles andere bleibt Pflicht.
+function darfWeg(z, r) {
+  return kategorie(z.name) === 'Obst & Gemüse' || /(ö|oe)l\b|öl$|kräuter|kraeuter|petersilie|kokos/i.test(z.name)
+    ? anteil(z, r) <= 0.10 : false;
+}
+
 // Rezept für einen Hund anpassen.
 // Ergebnis: { geeignet, gruende[], hinweise[], warnungen[], schritteExtra[], zut[] }
 export function anpassen(rezept, allergien = []) {
   const res = { geeignet: true, gruende: [], hinweise: [], warnungen: [], schritteExtra: [], zut: [] };
+  const gesperrt = (teil, a) => {
+    res.geeignet = false;
+    res.gruende.push(`${kurz(teil.name)} (${allergieLabel(a)})`);
+  };
   for (const z of rezept.zut) {
-    const treffer = allergeneVon(z.name).filter((a) => allergien.includes(a));
+    const treffer = trefferVon(z.name, allergien);
     // Hinweis-Regeln gelten auch ohne Treffer in der Erkennung
     const hinweis = ERSATZ.find((e) => e.aktion === 'hinweis' && allergien.includes(e.allergie) && e.wenn(z, rezept));
     if (hinweis) res.hinweise.push(txt(hinweis, z));
@@ -112,27 +215,40 @@ export function anpassen(rezept, allergien = []) {
     for (const a of treffer) {
       const neu = [];
       for (const teil of ersetzt) {
-        if (!allergeneVon(teil.name).includes(a)) { neu.push(teil); continue; }
+        if (!trefferVon(teil.name, [a]).length) { neu.push(teil); continue; }
         const regel = ERSATZ.find((e) => e.allergie === a && e.aktion !== 'hinweis' && e.wenn(teil, rezept));
-        if (!regel) {
-          res.geeignet = false;
-          res.gruende.push(`${kurz(teil.name)} (${ALLERGIEN.find((x) => x.id === a).label})`);
-          neu.push(teil);
+        if (regel) {
+          res.hinweise.push(txt(regel, teil));
+          if (regel.schritt) res.schritteExtra.push(regel.schritt);
+          if (regel.aktion === 'tauschen') {
+            for (const n of regel.neu) {
+              const zusatz = n.behalteZusatz && /gewolft/i.test(teil.name) ? ', gewolft' : '';
+              neu.push({ name: n.name + zusatz, menge: round1(teil.menge * n.faktor), kcal100: n.kcal100,
+                einheit: n.einheit, ersatzFuer: kurz(teil.name) });
+            }
+          }
           continue;
         }
-        res.hinweise.push(txt(regel, teil));
-        if (regel.schritt) res.schritteExtra.push(regel.schritt);
-        if (regel.aktion === 'tauschen') {
-          for (const n of regel.neu) {
-            const zusatz = n.behalteZusatz && /gewolft/i.test(teil.name) ? ', gewolft' : '';
-            neu.push({ name: n.name + zusatz, menge: round1(teil.menge * n.faktor), kcal100: n.kcal100,
-              einheit: n.einheit, ersatzFuer: kurz(teil.name) });
-          }
+        const tausch = tauschVorschlag(teil, allergien);
+        if (tausch) {
+          res.hinweise.push(`${kurz(teil.name)} ersetzt durch ${kurz(tausch.name)}`);
+          neu.push(tausch);
+          continue;
         }
+        if (darfWeg(teil, rezept)) { res.hinweise.push(`${kurz(teil.name)} weggelassen`); continue; }
+        gesperrt(teil, a);
+        neu.push(teil);
       }
       ersetzt = neu;
     }
     res.zut.push(...ersetzt);
+  }
+  // Sicherheitsprüfung: Auch Ersatz-Zutaten dürfen nichts enthalten, was der Hund nicht verträgt
+  if (res.geeignet) {
+    for (const z of res.zut) {
+      const t = trefferVon(z.name, allergien);
+      if (t.length) gesperrt(z, t[0]);
+    }
   }
   // gleiche Zutaten (z. B. zweimal Wasser) zusammenfassen
   const zus = [];
@@ -141,6 +257,7 @@ export function anpassen(rezept, allergien = []) {
     if (da) da.menge = round1(da.menge + z.menge); else zus.push(z);
   }
   res.zut = zus;
+  res.gruende = [...new Set(res.gruende)];
   res.hinweise = [...new Set(res.hinweise)];
   res.warnungen = verwandteWarnungen(res.zut, allergien);
   return res;

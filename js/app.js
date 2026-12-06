@@ -9,7 +9,7 @@ const PROFIL_LEER = { name: '', gewicht: 10, phase: 'erwachsen', aktivitaet: 'no
 const S = {
   bereit: false, nutzer: null, frei: false, freiStatus: null,
   profil: { ...PROFIL_LEER }, einkauf: { items: [], vorrat: [], plan: {}, gekauft: [] }, planWoche: 0, planOffen: false, planWahl: null,
-  rezepte: [], filter: 'alle', suche: '', zeigeAus: false,
+  rezepte: [], filter: 'alle', suche: '', zeigeAus: false, zutatSuche: '',
   rechner: {}, installEvent: null, entwurf: null,
 };
 const $app = document.getElementById('app');
@@ -158,6 +158,17 @@ function seiteFreischaltFehler() {
   </main>`;
 }
 
+function allergieKnoepfe(p, gruppe) {
+  return R.ALLERGIEN.filter((a) => a.gruppe === gruppe).map((a) => `<button type="button" class="chip" data-aktion="allergie" data-wert="${a.id}" aria-pressed="${p.allergien.includes(a.id)}">${a.label}</button>`).join('');
+}
+function zutatTreffer(p) {
+  const q = S.zutatSuche.trim().toLowerCase();
+  if (q.length < 2) return '';
+  const liste = R.zutatenListe(S.rezepte).filter((n) => n.toLowerCase().includes(q) && !p.allergien.includes('z:' + n)).slice(0, 8);
+  if (!liste.length) return `<span class="klein leise">Diese Zutat kommt in keinem Rezept vor.</span>`;
+  return liste.map((n) => `<button type="button" class="chip" data-aktion="zutatWahl" data-wert="${esc(n)}">+ ${esc(n)}</button>`).join('');
+}
+
 function seiteProfil() {
   const p = S.entwurf || (S.entwurf = structuredClone(S.profil));
   const erst = !S.profil.name;
@@ -187,8 +198,14 @@ function seiteProfil() {
       <div class="wahl drei">${w('aktivitaet', 'ruhig', 'Ruhig')}${w('aktivitaet', 'normal', 'Normal')}${w('aktivitaet', 'aktiv', 'Aktiv')}</div></div>
     <div class="feld"><span class="etikett">Kastriert?</span>
       <div class="wahl zwei">${w('kastriert', true, 'Ja')}${w('kastriert', false, 'Nein')}</div></div>
-    <div class="feld"><span class="etikett">Allergien oder Unverträglichkeiten</span>
-      <div class="wahl">${R.ALLERGIEN.map((a) => `<button type="button" class="chip" data-aktion="allergie" data-wert="${a.id}" aria-pressed="${p.allergien.includes(a.id)}">${a.label}</button>`).join('')}</div></div>
+    <div class="feld"><span class="etikett">Welches Fleisch oder welchen Fisch verträgt ${esc(p.name || 'Ihr Hund')} nicht?</span>
+      <span class="klein leise">Bitte alles antippen, was nicht passt. Nichts antippen, wenn alles vertragen wird.</span>
+      <div class="wahl">${allergieKnoepfe(p, 'fleisch')}</div></div>
+    <div class="feld"><span class="etikett">Weitere Zutaten, die nicht vertragen werden</span>
+      <div class="wahl">${allergieKnoepfe(p, 'weitere')}${p.allergien.filter(R.istFrei).map((a) => `<button type="button" class="chip" data-aktion="allergie" data-wert="${esc(a)}" aria-pressed="true" aria-label="${esc(R.allergieLabel(a))} entfernen">${esc(R.allergieLabel(a))} ✕</button>`).join('')}</div>
+      <label for="zutatSuche" class="klein leise" style="margin-top:6px">Andere Zutat suchen, z. B. Pastinake oder Apfel</label>
+      <div class="suche">${I.lupe}<input id="zutatSuche" type="search" placeholder="Zutat eingeben" value="${esc(S.zutatSuche)}" autocomplete="off"></div>
+      <div id="zutatTreffer" class="wahl">${zutatTreffer(p)}</div></div>
     <div class="feld"><label for="pmaengel">Bekannte Mängel oder Krankheiten (freiwillig)</label>
       <textarea id="pmaengel" class="eingabe" data-feld="maengel" placeholder="z. B. Magnesiummangel">${esc(p.maengel)}</textarea></div>
     <div class="hinweis">${I.achtung}<p>Futterzusätze bitte immer mit Ihrem Tierarzt absprechen. Die App dosiert keine Zusätze.</p></div>
@@ -211,7 +228,7 @@ function profilText() {
   const teile = [`${p.gewicht.toLocaleString('de-DE')} kg`, { ruhig: 'ruhig', normal: 'normal aktiv', aktiv: 'aktiv' }[p.aktivitaet]];
   if (p.kastriert) teile.push('kastriert');
   if (p.phase !== 'erwachsen') teile.push(p.phase === 'welpe' ? 'Welpe' : 'Senior');
-  const al = p.allergien.map((a) => 'ohne ' + R.ALLERGIEN.find((x) => x.id === a).label);
+  const al = p.allergien.map((a) => 'ohne ' + R.allergieLabel(a));
   return esc(teile.join(' · ')) + (al.length ? ` · <strong>${esc(al.join(', '))}</strong>` : '');
 }
 
@@ -251,7 +268,7 @@ function seiteRezepte() {
   const alle = passend.filter((r) => passtFilter(r) && passtSuche(r)).map((r) => ({ r, a: R.anpassen(r, S.profil.allergien) }));
   const gut = alle.filter((x) => x.a.geeignet);
   const aus = alle.filter((x) => !x.a.geeignet);
-  const al = S.profil.allergien.map((a) => R.ALLERGIEN.find((x) => x.id === a).label).join(', ');
+  const al = [...new Set(aus.flatMap((x) => x.a.gruende.map((g) => (/\(([^)]*)\)$/.exec(g) || [])[1]).filter(Boolean)))].join(', ');
   const karte = ({ r, a }, ausgeblendet) => `<a class="rezeptkarte ${ausgeblendet ? 'aus' : ''}" href="#/rezept/${esc(r.id)}">
       ${foto(r.id, 'Foto')}
       <div class="txt"><span class="kat">${KAT[r.kat]}${r.art === 'barf' && r.kat !== 'barf' ? ' · BARF' : ''}</span>
@@ -661,7 +678,7 @@ function render() {
 let letzteRoute = '';
 window.addEventListener('hashchange', () => {
   const neu = location.hash.split('/')[1];
-  if (neu !== 'profil') S.entwurf = null;
+  if (neu !== 'profil') { S.entwurf = null; S.zutatSuche = ''; }
   S.planOffen = false;
   if (!location.hash.startsWith('#/plan/waehlen/')) S.planWahl = null;
   const tt = document.querySelector('.toast'); if (tt && Date.now() - +tt.dataset.zeit > 800) tt.remove();
@@ -714,6 +731,11 @@ document.addEventListener('click', async (e) => {
   } else if (ak === 'allergie') {
     const v = el.dataset.wert;
     p.allergien = p.allergien.includes(v) ? p.allergien.filter((x) => x !== v) : [...p.allergien, v]; render();
+  } else if (ak === 'zutatWahl') {
+    const v = 'z:' + el.dataset.wert;
+    if (!p.allergien.includes(v)) p.allergien = [...p.allergien, v];
+    S.zutatSuche = ''; render();
+    document.getElementById('zutatSuche')?.focus();
   } else if (ak === 'pgewicht') {
     p.gewicht = schrittGewicht(p.gewicht, +el.dataset.d); render();
   } else if (ak === 'profilSpeichern') {
@@ -820,6 +842,9 @@ document.addEventListener('input', (e) => {
     document.getElementById('trefferliste').replaceWith(tmp.querySelector('#trefferliste'));
     const alt = document.querySelector('.filterinfo'); const neu = tmp.querySelector('.filterinfo');
     if (alt && neu) alt.replaceWith(neu); else if (alt) alt.remove();
+  } else if (t.id === 'zutatSuche' && S.entwurf) {
+    S.zutatSuche = t.value;
+    document.getElementById('zutatTreffer').innerHTML = zutatTreffer(S.entwurf);
   } else if (t.dataset.feld && S.entwurf) {
     S.entwurf[t.dataset.feld] = t.value;
   } else if (t.classList.contains('code-eingabe')) {
