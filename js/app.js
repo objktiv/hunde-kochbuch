@@ -220,8 +220,6 @@ function seiteProfil() {
     <div class="feld"><span class="etikett">Hat ${esc(p.name || 'Ihr Hund')} einen bekannten Mangel?</span>
       <span class="klein leise">Nur antippen, wenn der Tierarzt es festgestellt hat. Passende Rezepte werden dann markiert.</span>
       <div class="wahl">${R.MANGEL.map((m) => `<button type="button" class="chip" data-aktion="mangel" data-wert="${m.id}" aria-pressed="${(p.mangel || []).includes(m.id)}">${m.label}</button>`).join('')}</div></div>
-    <div class="feld"><label for="pmaengel">Sonstige Krankheiten oder Hinweise (freiwillig)</label>
-      <textarea id="pmaengel" class="eingabe" data-feld="maengel" placeholder="z. B. Arthrose">${esc(p.maengel)}</textarea></div>
     <div class="hinweis">${I.achtung}<p>Futterzusätze bitte immer mit Ihrem Tierarzt absprechen. Die App dosiert keine Zusätze.</p></div>
     <p id="profilFehler" class="fehler" role="alert"></p>
     <button class="knopf" data-aktion="profilSpeichern">${erst ? 'Passende Rezepte zeigen' : 'Speichern'}</button>
@@ -411,7 +409,7 @@ function seiteRezept(id) {
         ${schritte.map((s, i) => `<div class="schritt"><span class="nr">${i + 1}</span><p>${esc(s)}</p></div>`).join('')}
       </section>
       <div class="info"><span class="etikett">Haltbarkeit</span><span>${esc(r.halt)}.${!snack ? ' Tagesration auf zwei Mahlzeiten verteilen.' : ''}</span></div>
-      ${S.profil.maengel?.trim() || (S.profil.mangel || []).length ? `<div class="hinweis">${I.achtung}<p>Sie haben im Profil Mängel oder Krankheiten notiert. Ob und welche Zusätze nötig sind, besprechen Sie bitte mit Ihrem Tierarzt. Die App dosiert keine Zusätze.</p></div>` : ''}
+      ${(S.profil.mangel || []).length ? `<div class="hinweis">${I.achtung}<p>Sie haben im Profil einen Mangel angegeben. Ob und welche Zusätze nötig sind, besprechen Sie bitte mit Ihrem Tierarzt. Die App dosiert keine Zusätze.</p></div>` : ''}
       <p class="fuss">Kalorien sind Durchschnittswerte. Die Rezepte ersetzen keine tierärztliche Beratung.</p>
     </div>
   </main>${nav('rezepte')}`;
@@ -928,6 +926,7 @@ document.addEventListener('click', async (e) => {
     p.gewicht = schrittGewicht(p.gewicht, +el.dataset.d); render();
   } else if (ak === 'profilSpeichern') {
     p.name = p.name.trim();
+    p.maengel = ''; // früheres Freitextfeld: alte Einträge beim Speichern löschen
     if (!p.name) { document.getElementById('profilFehler').textContent = 'Bitte geben Sie den Namen Ihres Hundes ein.'; document.getElementById('pname').focus(); return; }
     S.profil = structuredClone(p); S.entwurf = null; S.rechner = {};
     D.speichern({ profil: S.profil });
